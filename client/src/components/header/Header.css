@@ -1,134 +1,72 @@
-.header {
+.site-header {
     position: sticky;
     top: 0;
     z-index: 999;
-    padding: 6px 30px;
-    display: flex;
-    justify-content: center;
-    box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.065);
-    background-color: white;
+    background-color: #fff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
 }
 
-.header .nav-wrapper {
+.site-header-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 30px;
-    max-width: 80%;
-    flex-grow: 1;
-}
-
-.header .logo img {
-    width: 130px;
-    align-items: start;
-}
-
-.search-box {
-    position: relative;
-    display: flex;
-    align-items: center;
-    width: 420px;
-    background-color: #fcf0e897;
-    border: 1px solid #8f6a5e;
-    border-radius: 25px;
-}
-
-.search-input-wrapper {
-    display: flex;
-    align-items: center;
-    width: 100%;
-}
-
-.search-box input {
-    flex: 1;
-    width: 100%;
-    padding: 9px 12px;
-    border: none;
-    outline: none;
-    background: transparent;
-    font-family: "Chocolate Classical Sans", sans-serif;
-    color: #5c463e;
-}
-
-.search-box input::placeholder {
-    color: #8f6a5e;
-}
-
-.search-box button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px 12px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-}
-
-.search-box button img {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.search-box button:hover img {
-    transform: scale(1.08);
-    opacity: 0.75;
-}
-
-.search-results {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    width: 100%;
+    gap: 32px;
+    max-width: 1180px;
+    height: 84px;
+    margin: 0 auto;
+    padding: 0 30px;
     box-sizing: border-box;
-    background-color: white;
-    border: 1px solid #e8d5c8;
-    border-radius: 12px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);
-    overflow: hidden;
-    z-index: 1000;
 }
 
-.search-results.hidden {
-    display: none;
+/* Празно място отдясно колкото логото, за да е търсачката в средата. */
+.site-header-top::after {
+    content: "";
+    flex: 0 0 153px;
 }
 
-.search-result {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 10px 12px;
-    cursor: pointer;
-    background-color: white;
-    transition: background-color 0.2s ease;
-}
-
-.search-result:hover {
-    background-color: #fcf0e8;
-}
-
-.search-result-image {
-    width: 50px;
-    height: 50px;
-    object-fit: cover;
-    border-radius: 8px;
+.site-header-logo {
+    display: block;
     flex-shrink: 0;
+    border-radius: 6px;
 }
 
-.search-result-name {
-    font-size: 0.9rem;
-    color: #5c463e;
+.site-header-logo img {
+    display: block;
+    width: 153px;
+    height: auto;
 }
 
-@media (max-width: 1024px) {
-    .header .logo img {
-        width: 100px;
+.site-header-logo:focus-visible {
+    outline: 3px solid #8f6a5e;
+    outline-offset: 4px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    /* На телефон хедърът е висок – не го държим залепен горе. */
+    .site-header {
+        position: relative;
     }
 
-    .header .nav-wrapper {
-        max-width: 100%;
+    .site-header-top {
+        flex-wrap: wrap;
+        gap: 12px;
+        height: auto;
+        padding: 12px 16px;
+    }
+
+    .site-header-top::after {
+        display: none;
+    }
+
+    .site-header-logo img {
+        width: 126px;
     }
 }

@@ -11,6 +11,21 @@ export async function getProducts() {
 }
 
 
+// Хедърът и каталогът са на една страница – зареждаме продуктите веднъж за двата.
+let productsRequest = null;
+
+export function getProductsCached() {
+    if (!productsRequest) {
+        productsRequest = getProducts().catch((error) => {
+            productsRequest = null;
+            throw error;
+        });
+    }
+
+    return productsRequest;
+}
+
+
 export async function getProductBySlug(slug) {
     const response = await fetch(`${import.meta.env.VITE_API_URL}/api/products/${slug}`, {
         credentials: 'include'
