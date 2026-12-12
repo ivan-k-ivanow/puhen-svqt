@@ -170,14 +170,35 @@
     outline-offset: 2px;
 }
 
+/* Телефон: търсачката е на един ред с логото, без бутона „Търси“
+   (търси се с Enter/„Търси“ от клавиатурата или от подсказките). */
 @media (max-width: 900px) {
     .site-search {
-        flex-basis: 100%;
+        flex: 1;
+        min-width: 0;
         max-width: none;
-        height: 46px;
+        height: 42px;
+        margin: 0;
+    }
+
+    .site-search-icon {
+        left: 14px;
+    }
+
+    .site-search input {
+        padding: 0 14px 0 40px;
+        /* 16px – иначе iPhone приближава страницата при писане. */
+        font-size: 16px;
     }
 
     .site-search-button {
-        padding: 0 18px;
+        display: none;
+    }
+
+    /* Подсказките са на цялата ширина на екрана, не само под полето. */
+    .site-search-results {
+        left: auto;
+        right: 0;
+        width: calc(100vw - 32px);
     }
 }

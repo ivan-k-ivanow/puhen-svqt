@@ -1,115 +1,177 @@
+/* Снимка с панел: снимката е отдясно, текстът – върху светъл преливащ фон отляво. */
 .hero {
+    position: relative;
+    height: 586px;
+    background: #d9b7ad url("/images/new-website-header.png") center / cover no-repeat;
+}
+
+.hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(252, 240, 232, 0.92) 0,
+        rgba(252, 240, 232, 0.8) 38%,
+        rgba(252, 240, 232, 0) 61%
+    );
+}
+
+.hero-inner {
     position: relative;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    height: 600px;
-    background-image: url("../../images/new-website-header.png");
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    justify-content: center;
+    max-width: 1180px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 30px;
+    box-sizing: border-box;
 }
 
-.hero .overlay {
-    position: absolute;
-    inset: 0;
-    background-color: #00000015;
-}
-
-.hero .hero-headline {
-    position: relative;
-    font-family: "Pacifico", cursive;
-    font-weight: 400;
-    font-style: normal;
-    font-size: 5rem;
-    color: #ffffff;
-    padding-top: 175px;
-    padding-left: 100px;
-    text-shadow: 8px 8px 8px rgba(0, 0, 0, 0.2);
-}
-
-.hero .hero-subheadline {
-    position: relative;
+.hero h1 {
+    max-width: 600px;
+    margin: 0;
+    font-size: 52px;
+    line-height: 1.15;
     font-weight: 800;
-    font-style: normal;
-    font-size: 3.2rem;
-    color: #ffffff;
-    padding-left: 100px;
-    padding-top: 140px;
-    text-shadow: 6px 6px 6px rgba(84, 71, 55, 0.898);
+    color: #5c463e;
 }
 
-.hero .btn {
-    position: relative;
-    z-index: 2;
-    margin-left: 100px;
-    margin-top: 35px;
+.hero-script {
+    display: block;
+    margin-top: 6px;
+    font-family: "Pacifico", cursive;
+    font-size: 46px;
+    font-weight: 400;
+    color: #8f6a5d;
+    white-space: nowrap;
+}
+
+.hero-lead {
+    max-width: 480px;
+    margin: 20px 0 30px;
+    font-size: 19px;
+    line-height: 1.55;
+    color: #7a5c52;
+}
+
+.hero-button {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 14px 32px;
-    border: none;
+    gap: 10px;
+    width: fit-content;
+    height: 54px;
+    padding: 0 28px;
     border-radius: 999px;
     background: #755448;
-    color: white;
-    font-family: "Chocolate Classical Sans", sans-serif;
-    font-size: 1.1rem;
+    color: #fff;
+    font-size: 17px;
     font-weight: 600;
-    cursor: pointer;
-    width: fit-content;
+    white-space: nowrap;
+    transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
 }
 
-.hero .btn:hover {
+.hero-button:hover {
     background: #5e4239;
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(143, 106, 94, 0.25);
+    box-shadow: 0 10px 24px rgba(117, 84, 72, 0.28);
 }
 
-.hero .btn:active {
+.hero-button:active {
     transform: translateY(0);
     box-shadow: none;
 }
 
-.hero .btn:focus-visible {
-    outline: 3px solid rgba(143, 106, 94, 0.3);
+.hero-button:focus-visible {
+    outline: 3px solid #8f6a5e;
     outline-offset: 3px;
 }
 
-@media (max-width: 1024px) {
-    .hero {
-        align-items: center;
+@media (prefers-reduced-motion: reduce) {
+    .hero-button {
+        transition: none;
     }
 
-    .hero .hero-subheadline {
-        font-size: 2.5rem;
-        text-align: center;
-        padding: 55px 15px 0;
-    }
-
-    .hero .btn {
-        margin-left: 0;
+    .hero-button:hover {
+        transform: none;
     }
 }
 
+/* Таблет: панелът е по-широк, за да не минава текстът върху продуктите. */
+@media (max-width: 1024px) {
+    .hero {
+        height: 520px;
+        background-position: 70% center;
+    }
+
+    .hero::before {
+        background: linear-gradient(
+            90deg,
+            rgba(252, 240, 232, 0.94) 0,
+            rgba(252, 240, 232, 0.85) 50%,
+            rgba(252, 240, 232, 0) 78%
+        );
+    }
+
+    .hero h1 {
+        max-width: 480px;
+        font-size: 42px;
+    }
+
+    .hero-script {
+        font-size: 36px;
+    }
+
+    .hero-lead {
+        max-width: 420px;
+        font-size: 17px;
+    }
+}
+
+/* Телефон: вертикалната снимка, текстът е отгоре върху празната стена. */
 @media (max-width: 768px) {
     .hero {
-        height: 500px;
-        background-image: url("../../images/header-image-mobile.png");
+        height: auto;
+        min-height: 600px;
+        background-image: url("/images/header-image-mobile.png");
+        background-position: center bottom;
     }
 
-    .hero .hero-headline {
-        font-size: 3.5rem;
-        padding-top: 55px;
-        padding-left: 0;
+    .hero::before {
+        background: linear-gradient(
+            180deg,
+            rgba(252, 240, 232, 0.92) 0,
+            rgba(252, 240, 232, 0.8) 34%,
+            rgba(252, 240, 232, 0) 58%
+        );
     }
 
-    .hero .hero-subheadline {
-        font-size: 2rem;
-        padding-top: 55px;
-        text-shadow: 3px 3px 3px rgba(84, 71, 55, 0.297);
+    .hero-inner {
+        justify-content: flex-start;
+        align-items: center;
+        padding: 40px 20px 320px;
+        text-align: center;
     }
 
-    .hero .btn {
-        margin-top: 30px;
+    .hero h1 {
+        font-size: 30px;
+    }
+
+    .hero-script {
+        margin-top: 4px;
+        font-size: 27px;
+        white-space: normal;
+    }
+
+    .hero-lead {
+        margin: 14px 0 22px;
+        font-size: 16px;
+    }
+
+    .hero-button {
+        height: 50px;
+        padding: 0 24px;
+        font-size: 16px;
     }
 }

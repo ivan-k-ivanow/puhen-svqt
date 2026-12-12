@@ -96,7 +96,7 @@ export default function HeaderSearch({ products }) {
                 id="site-search-input"
                 type="search"
                 autoComplete="off"
-                placeholder="Търси подарък – букет, купол, рамка…"
+                placeholder="Потърси подарък"
                 value={query}
                 onChange={(event) => {
                     setQuery(event.target.value);
