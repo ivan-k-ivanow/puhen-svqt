@@ -226,10 +226,14 @@ export default function OrderList() {
             <FilterBar
                 idPrefix="order"
                 label="Филтри за поръчките"
-                tabs={tabs}
-                tab={tab}
-                onTabChange={setTab}
-                tabsLabel="Статус"
+                view={{
+                    key: 'status',
+                    label: 'Статус',
+                    value: tab,
+                    defaultValue: 'active',
+                    onChange: setTab,
+                    options: tabs.map(item => ({ value: item.value, label: `${item.label} (${item.count})` })),
+                }}
                 search={search}
                 onSearchChange={setSearch}
                 searchPlaceholder="Име, телефон или номер"

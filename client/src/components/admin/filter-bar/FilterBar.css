@@ -1,63 +1,11 @@
-/* Табове, търсене и филтри в админа – еднакви за поръчки и продукти */
+/* Статус/категория, търсене и филтри в админа – еднакви за поръчки и продукти */
 .af {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-/* Табове */
-.af-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.af-tab {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 6px 0 14px;
-  border: 1px solid #8f6a5e;
-  border-radius: 25px;
-  background: #fcf0e8;
-  color: #5c463e;
-  font-size: 0.9rem;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.af-tab:hover {
-  background: #ebdacf;
-}
-
-.af-tab.is-on {
-  background: #8f6a5e;
-  color: #fff;
-}
-
-.af-tab-count {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: #fff;
-  color: #7a5c52;
-  font-size: 0.78rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.af-tab.is-on .af-tab-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-}
-
-/* Лентата: търсене, филтри и подреждане на един ред */
+/* Лентата: статус, търсене, филтри и подреждане на един ред */
 .af-bar {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) repeat(var(--af-cols, 3), minmax(0, 1fr));
@@ -67,6 +15,10 @@
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.06);
+}
+
+.af-bar--view {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.9fr) repeat(var(--af-cols, 3), minmax(0, 1fr));
 }
 
 /* На компютър полетата от панела са направо в лентата */
@@ -181,14 +133,19 @@
   display: none;
 }
 
-/* Таблет: търсенето на цял ред, филтрите под него */
+/* Таблет: търсенето на цял ред, статусът и филтрите под него */
 @media (max-width: 1000px) {
   .af-bar {
     grid-template-columns: repeat(var(--af-cols, 3), minmax(0, 1fr));
   }
 
+  .af-bar--view {
+    grid-template-columns: repeat(calc(var(--af-cols, 3) + 1), minmax(0, 1fr));
+  }
+
   .af-field--search {
     grid-column: 1 / -1;
+    order: -1;
   }
 
   .af-field--sort {
@@ -197,26 +154,10 @@
   }
 }
 
-/* Телефон: табовете се превъртат, филтрите са скрити зад бутона „Филтри“ */
+/* Телефон: статусът и търсенето се виждат, филтрите са скрити зад бутона „Филтри“ */
 @media (max-width: 640px) {
   .af {
     gap: 12px;
-  }
-
-  .af-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 0 -16px;
-    padding: 2px 16px 4px;
-    scrollbar-width: none;
-  }
-
-  .af-tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .af-tab {
-    height: 40px;
   }
 
   .af-bar {
@@ -229,10 +170,20 @@
     box-shadow: none;
   }
 
-  .af-field--search {
-    flex: 1 1 0;
+  .af-field--view {
+    flex: 1 1 100%;
   }
 
+  .af-field--view select {
+    font-weight: 600;
+  }
+
+  .af-field--search {
+    flex: 1 1 0;
+    order: 0;
+  }
+
+  .af-field--view .af-label,
   .af-field--search .af-label {
     position: absolute;
     width: 1px;

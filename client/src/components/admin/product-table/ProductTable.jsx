@@ -106,9 +106,9 @@ export default function ProductTable() {
         return [...byId.values()];
     }, [products]);
 
-    const tabs = [
-        { value: '', label: 'Всички', count: products.length },
-        ...categories.map(item => ({ value: item.id, label: item.name, count: item.count })),
+    const categoryOptions = [
+        { value: '', label: `Всички категории (${products.length})` },
+        ...categories.map(item => ({ value: item.id, label: `${item.name} (${item.count})` })),
     ];
 
     const query = search.trim().toLowerCase();
@@ -245,10 +245,14 @@ export default function ProductTable() {
             <FilterBar
                 idPrefix="pt"
                 label="Филтри за продуктите"
-                tabs={categories.length > 0 ? tabs : []}
-                tab={category}
-                onTabChange={setCategory}
-                tabsLabel="Категория"
+                view={{
+                    key: 'category',
+                    label: 'Категория',
+                    value: category,
+                    defaultValue: '',
+                    onChange: setCategory,
+                    options: categoryOptions,
+                }}
                 search={search}
                 onSearchChange={setSearch}
                 searchPlaceholder="Име или номер (PS-001)"

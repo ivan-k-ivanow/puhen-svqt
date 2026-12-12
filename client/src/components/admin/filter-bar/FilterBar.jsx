@@ -59,20 +59,18 @@ function SelectField({ id, label, value, options, onChange, isSet, className = '
 }
 
 /*
- * Табове, търсене, филтри и подреждане – еднакви за поръчките и продуктите.
- * На компютър всичко е на един ред. На телефон табовете се превъртат настрани,
- * а филтрите и подреждането се показват с бутона „Филтри“.
+ * Статус/категория, търсене, филтри и подреждане – еднакви за поръчките и продуктите.
+ * На компютър всичко е на един ред. На телефон статусът (категорията) и търсенето
+ * се виждат винаги, а филтрите и подреждането – с бутона „Филтри“.
  *
+ * view:    { key, label, value, defaultValue, options, onChange } – статус или категория
  * filters: [{ key, label, value, options: [{ value, label }], onChange }] – празно = без филтър
  * sort:    { label, value, defaultValue, options, onChange }
  */
 export default function FilterBar({
     idPrefix,
     label,
-    tabs = [],
-    tab,
-    onTabChange,
-    tabsLabel,
+    view,
     search,
     onSearchChange,
     searchPlaceholder,
@@ -120,24 +118,24 @@ export default function FilterBar({
 
     return (
         <div className="af">
-            {tabs.length > 0 && (
-                <div className="af-tabs" role="group" aria-label={tabsLabel}>
-                    {tabs.map(item => (
-                        <button
-                            type="button"
-                            key={item.value}
-                            className={`af-tab ${tab === item.value ? 'is-on' : ''}`}
-                            aria-pressed={tab === item.value}
-                            onClick={() => onTabChange(item.value)}
-                        >
-                            <span>{item.label}</span>
-                            <span className="af-tab-count">{item.count}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
+            <div
+                className={`af-bar ${view ? 'af-bar--view' : ''}`}
+                role="search"
+                aria-label={label}
+                style={{ '--af-cols': filters.length + 1 }}
+            >
+                {view && (
+                    <SelectField
+                        id={`${idPrefix}-${view.key}`}
+                        label={view.label}
+                        value={view.value}
+                        options={view.options}
+                        onChange={view.onChange}
+                        isSet={view.value !== view.defaultValue}
+                        className="af-field--view"
+                    />
+                )}
 
-            <div className="af-bar" role="search" aria-label={label} style={{ '--af-cols': filters.length + 1 }}>
                 <div className="af-field af-field--search">
                     <label className="af-label" htmlFor={`${idPrefix}-search`}>Търсене</label>
                     <span className="af-search">
