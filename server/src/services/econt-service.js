@@ -211,26 +211,60 @@ async function getOffice(code) {
 
 // ---------- Подател ----------
 
-// Подателят е фирмата от профила в Еконт (както в e-Econt).
-async function getSender() {
-    const client = await cached('sender', async () => {
+// Профилът на фирмата в Еконт: подателят и споразуменията за наложен платеж.
+async function getProfile() {
+    return cached('profile', async () => {
         try {
             const data = await request('Profile/ProfileService.getClientProfiles', {});
-            const profile = (data.profiles ?? []).map(item => item.client ?? item).find(item => item?.name);
+            const profile = (data.profiles ?? []).find(item => (item.client ?? item)?.name);
 
             if (profile) {
-                return profile;
+                return { client: profile.client ?? profile, cdPayOptions: profile.cdPayOptions ?? [] };
             }
         } catch (error) {
-            console.error('Econt profile error:', error.message);
+            if (error instanceof EcontError) {
+                console.error('Econt profile error:', error.message);
+            } else {
+                throw error;
+            }
         }
 
         if (!process.env.ECONT_SENDER_NAME || !process.env.ECONT_SENDER_PHONE) {
             throw new EcontError('Профилът в Еконт не се зареди. Задайте ECONT_SENDER_NAME и ECONT_SENDER_PHONE.');
         }
 
-        return { name: process.env.ECONT_SENDER_NAME, phones: [process.env.ECONT_SENDER_PHONE] };
+        return {
+            client: { name: process.env.ECONT_SENDER_NAME, phones: [process.env.ECONT_SENDER_PHONE] },
+            cdPayOptions: [],
+        };
     });
+}
+
+const PAY_METHODS = {
+    bank: 'по банкова сметка',
+    office: 'в офис на Еконт',
+    door: 'на адрес',
+};
+
+// Споразуменията за наложен платеж – за избора в прозореца за товарителница.
+function agreementsOf(profile) {
+    return profile.cdPayOptions
+        .filter(option => option?.num)
+        .map(option => {
+            const iban = option.IBAN ? ` ${String(option.IBAN).slice(0, 4)}…${String(option.IBAN).slice(-4)}` : '';
+            const method = PAY_METHODS[option.method] ?? option.method ?? '';
+
+            return {
+                num: String(option.num),
+                method: option.method ?? '',
+                label: [String(option.num), method && `${method}${option.method === 'bank' ? iban : ''}`].filter(Boolean).join(' · '),
+            };
+        });
+}
+
+// Подателят е фирмата от профила в Еконт (както в e-Econt).
+async function getSender() {
+    const { client } = await getProfile();
 
     const agentName = process.env.ECONT_SENDER_AGENT;
     const agentPhone = process.env.ECONT_SENDER_AGENT_PHONE || client.phones?.[0];
@@ -247,6 +281,27 @@ async function getSender() {
         agent: agentName ? { name: agentName, phones: agentPhone ? [agentPhone] : [] } : null,
         officeCode,
     };
+}
+
+// Настройките за прозореца: тестов/реален Еконт и споразуменията за наложен платеж.
+async function getSettings() {
+    let agreements = [];
+    let profileError = null;
+
+    try {
+        agreements = agreementsOf(await getProfile());
+    } catch (error) {
+        if (!(error instanceof EcontError)) throw error;
+        profileError = error.message;
+    }
+
+    const preferred = process.env.ECONT_CD_AGREEMENT;
+    const defaultAgreement = agreements.find(item => item.num === preferred)?.num
+        ?? agreements.find(item => item.method === 'bank')?.num
+        ?? agreements[0]?.num
+        ?? '';
+
+    return { environment: environment(), agreements, defaultAgreement, profileError };
 }
 
 // ---------- Товарителница ----------
@@ -302,8 +357,23 @@ async function buildLabel(options) {
         ...SIZE_FIELDS[options.size](options.dimensions),
         shipmentDescription: options.description,
         ...(options.orderNumber ? { orderNumber: options.orderNumber } : {}),
+        // Наложен платеж „Онлайн продажби без касов апарат“: Еконт издава касовия бон от наше име
+        // по електронния опис (описание, брой, цена) и изплаща по избраното споразумение.
         ...(options.cdAmount > 0
-            ? { services: { cdAmount: options.cdAmount, cdType: 'get', cdCurrency: CURRENCY } }
+            ? {
+                services: {
+                    cdAmount: options.cdAmount,
+                    cdType: 'get',
+                    cdCurrency: CURRENCY,
+                    ...(options.cdAgreement ? { cdPayOptionsTemplate: options.cdAgreement } : {}),
+                },
+                packingListType: 'digital',
+                packingList: options.items.map(item => ({
+                    description: item.description,
+                    count: item.count,
+                    price: item.price,
+                })),
+            }
             : {}),
         ...(options.payer === 'SENDER'
             ? { paymentSenderMethod: 'cash' }
@@ -353,6 +423,7 @@ function environment() {
 
 export default {
     environment,
+    getSettings,
     searchCities,
     getCity,
     getOfficesInCity,

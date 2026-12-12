@@ -219,10 +219,32 @@ export const shipmentSchema = zod.object({
         .nullable(),
     weight: zod.coerce.number().positive('Въведете тегло').max(1000),
     packCount: zod.coerce.number().int().min(1).max(50).default(1),
-    cdAmount: zod.coerce.number().min(0, 'Наложеният платеж не може да е отрицателен').max(100000).default(0),
+    // С наложен платеж: сумата е сборът от описа (той излиза на касовия бон).
+    cod: zod.boolean().default(false),
+    items: zod
+        .array(zod.object({
+            description: zod.string().trim().min(2, 'Въведете описание на артикула').max(150),
+            count: zod.coerce.number().int('Броят трябва да е цяло число').min(1, 'Поне 1 брой').max(1000),
+            price: zod.coerce.number().min(0, 'Цената не може да е отрицателна').max(100000),
+        }))
+        .max(50, 'Най-много 50 реда в описа.')
+        .default([]),
+    cdAgreement: zod.string().trim().max(40).optional().nullable(),
     payer: zod.enum(['RECEIVER', 'SENDER']).default('RECEIVER'),
     description: zod.string().trim().min(2, 'Въведете описание').max(150),
 }).refine(data => data.size !== 'CUSTOM' || data.dimensions, {
     message: 'Въведете размерите на пратката.',
     path: ['dimensions'],
+}).refine(data => !data.cod || data.items.length > 0, {
+    message: 'Добавете поне един ред в описа за наложения платеж.',
+    path: ['items'],
+}).transform(data => {
+    const cdAmount = data.cod
+        ? Math.round(data.items.reduce((sum, item) => sum + item.count * item.price, 0) * 100) / 100
+        : 0;
+
+    return { ...data, cdAmount, items: data.cod ? data.items : [] };
+}).refine(data => !data.cod || data.cdAmount > 0, {
+    message: 'Сумата на наложения платеж трябва да е над 0.',
+    path: ['items'],
 });

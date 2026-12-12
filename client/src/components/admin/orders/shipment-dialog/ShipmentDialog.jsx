@@ -6,7 +6,7 @@ import {
     deliveryPayload,
     validateDelivery,
 } from '../../../econt/econt-delivery';
-import { calculateShipment, createShipment, getEcontEnvironment } from '../../../../services/orders';
+import { calculateShipment, createShipment, getEcontSettings } from '../../../../services/orders';
 import { formatMoney, formatOrderNumber } from '../../../../utils/orders';
 import './ShipmentDialog.css';
 
@@ -30,28 +30,37 @@ const WEIGHTS = [
 // Последно избраните размер и тегло – за следващата товарителница.
 const MEMORY_KEY = 'puhen-svqt-econt-parcel';
 
-function rememberedParcel() {
+function remembered() {
     try {
         const saved = JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}');
         return {
             size: SIZES.some(size => size.value === saved.size) ? saved.size : 'S60',
             weight: WEIGHTS.some(weight => weight.value === saved.weight) ? saved.weight : 1,
+            agreement: typeof saved.agreement === 'string' ? saved.agreement : '',
         };
     } catch {
-        return { size: 'S60', weight: 1 };
+        return { size: 'S60', weight: 1, agreement: '' };
     }
 }
 
-function rememberParcel(size, weight) {
+function remember(values) {
     try {
-        localStorage.setItem(MEMORY_KEY, JSON.stringify({ size, weight }));
+        localStorage.setItem(MEMORY_KEY, JSON.stringify(values));
     } catch {
         // Не е важно.
     }
 }
 
+let rowId = 0;
+
+// Ред от описа за касовия бон.
+function itemRow(description = '', count = '1', price = '') {
+    rowId += 1;
+    return { key: `row-${rowId}`, description, count, price };
+}
+
 function initialForm(order) {
-    const parcel = rememberedParcel();
+    const parcel = remembered();
     const cashOnDelivery = order.paymentMethod === 'CASH_ON_DELIVERY' && !order.isPaid;
 
     return {
@@ -63,7 +72,14 @@ function initialForm(order) {
         weight: parcel.weight,
         exactWeight: '',
         packCount: '1',
-        cdAmount: cashOnDelivery ? String(Number(order.total) || 0) : '0',
+        // Наложен платеж: опис на продуктите (излиза на касовия бон) и споразумение за изплащане.
+        cod: cashOnDelivery,
+        items: order.items.map(item => itemRow(
+            String(item.name ?? '').slice(0, 150),
+            String(item.quantity ?? 1),
+            String(Number(item.unitPrice) || 0)
+        )),
+        cdAgreement: '',
         payer: 'RECEIVER',
         description: order.items.map(item => item.name).join(', ').slice(0, 150),
     };
@@ -71,6 +87,17 @@ function initialForm(order) {
 
 function toNumber(value) {
     return Number(String(value).replace(',', '.'));
+}
+
+function rowProblem(row) {
+    if (row.description.trim().length < 2) return 'Въведете описание на всеки ред.';
+    if (!(Number.isInteger(toNumber(row.count)) && toNumber(row.count) >= 1)) return 'Броят трябва да е цяло число, поне 1.';
+    if (!(toNumber(row.price) >= 0) || String(row.price).trim() === '') return 'Въведете цена на всеки ред.';
+    return null;
+}
+
+function itemsTotal(items) {
+    return Math.round(items.reduce((sum, row) => sum + (toNumber(row.count) || 0) * (toNumber(row.price) || 0), 0) * 100) / 100;
 }
 
 function validate(form) {
@@ -96,8 +123,16 @@ function validate(form) {
         errors.packCount = 'Поне 1 пакет.';
     }
 
-    if (!(toNumber(form.cdAmount) >= 0)) {
-        errors.cdAmount = 'Въведете сума (0 = без наложен платеж).';
+    if (form.cod) {
+        const problem = form.items.length === 0
+            ? 'Добавете поне един ред в описа.'
+            : form.items.map(rowProblem).find(Boolean);
+
+        if (problem) {
+            errors.items = problem;
+        } else if (!(itemsTotal(form.items) > 0)) {
+            errors.items = 'Сумата на наложения платеж трябва да е над 0.';
+        }
     }
 
     if (form.description.trim().length < 2) {
@@ -118,7 +153,11 @@ function payload(form) {
             : null,
         weight: form.weight === 'OVER' ? toNumber(form.exactWeight) : form.weight,
         packCount: toNumber(form.packCount),
-        cdAmount: toNumber(form.cdAmount),
+        cod: form.cod,
+        items: form.cod
+            ? form.items.map(row => ({ description: row.description.trim(), count: toNumber(row.count), price: toNumber(row.price) }))
+            : [],
+        cdAgreement: form.cod ? form.cdAgreement || null : null,
         payer: form.payer,
         description: form.description.trim(),
     };
@@ -137,7 +176,7 @@ const DELIVERY_CLASSES = {
 export default function ShipmentDialog({ order, onClose, onCreated }) {
     const [form, setForm] = useState(() => initialForm(order));
     const [errors, setErrors] = useState({});
-    const [environment, setEnvironment] = useState(null);
+    const [settings, setSettings] = useState(null);
     const [quote, setQuote] = useState({ status: 'idle' });
     const [isCreating, setIsCreating] = useState(false);
     const [createError, setCreateError] = useState('');
@@ -150,9 +189,18 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
     }, [onClose]);
 
     useEffect(() => {
-        getEcontEnvironment()
-            .then(data => setEnvironment(data.environment))
-            .catch(() => setEnvironment(null));
+        getEcontSettings()
+            .then(data => {
+                setSettings(data);
+
+                // Споразумението: последно избраното, иначе това по подразбиране.
+                const saved = remembered().agreement;
+                const known = data.agreements.some(item => item.num === saved);
+                setForm(previous => (previous.cdAgreement
+                    ? previous
+                    : { ...previous, cdAgreement: known ? saved : data.defaultAgreement }));
+            })
+            .catch(() => setSettings(null));
 
         boxRef.current?.querySelector('input, select, button')?.focus({ preventScroll: true });
 
@@ -225,7 +273,7 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
 
         try {
             const updated = await createShipment(order.id, payload(form));
-            rememberParcel(form.size, form.weight);
+            remember({ size: form.size, weight: form.weight, agreement: form.cdAgreement || remembered().agreement });
             onCreated(updated);
         } catch (error) {
             setCreateError(error.message);
@@ -234,7 +282,12 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
         }
     };
 
-    const cdAmount = toNumber(form.cdAmount) || 0;
+    const cdAmount = form.cod ? itemsTotal(form.items) : 0;
+    const environment = settings?.environment;
+
+    const setItem = (key, field, value) => {
+        set('items', form.items.map(row => (row.key === key ? { ...row, [field]: value } : row)));
+    };
     // Цената е валидна само за попълнените в момента данни.
     const price = isComplete && quote.status === 'ready' ? quote.price : null;
     const customerPays = form.payer === 'RECEIVER' ? cdAmount + (price ?? 0) : cdAmount;
@@ -358,20 +411,13 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
                             </div>
                         )}
 
-                        <div className="sd-row sd-row--3">
+                        <div className="sd-row">
                             <div className="sd-field">
                                 <label className="sd-label" htmlFor="sd-packCount">Брой пакети</label>
                                 <input id="sd-packCount" className="orders-input" inputMode="numeric" value={form.packCount}
                                     aria-invalid={invalid('packCount')} aria-describedby={describedBy('packCount')}
                                     onChange={event => set('packCount', event.target.value)} />
                                 {errorText('packCount')}
-                            </div>
-                            <div className="sd-field">
-                                <label className="sd-label" htmlFor="sd-cdAmount">Наложен платеж (€)</label>
-                                <input id="sd-cdAmount" className="orders-input" inputMode="decimal" value={form.cdAmount}
-                                    aria-invalid={invalid('cdAmount')} aria-describedby={describedBy('cdAmount')}
-                                    onChange={event => set('cdAmount', event.target.value)} />
-                                {errorText('cdAmount')}
                             </div>
                             <div className="sd-field">
                                 <label className="sd-label" htmlFor="sd-payer">Доставката плаща</label>
@@ -389,6 +435,84 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
                                 onChange={event => set('description', event.target.value)} />
                             {errorText('description')}
                         </div>
+                    </section>
+
+                    <section className="sd-section">
+                        <h3 className="sd-section-title">Наложен платеж</h3>
+
+                        <label className="sd-check">
+                            <input type="checkbox" checked={form.cod} onChange={event => set('cod', event.target.checked)} />
+                            <span>Клиентът плаща продуктите при получаване</span>
+                        </label>
+
+                        {form.cod && (
+                            <>
+                                {settings?.agreements?.length > 0 && (
+                                    <div className="sd-field">
+                                        <label className="sd-label" htmlFor="sd-cdAgreement">Споразумение за наложен платеж</label>
+                                        <select id="sd-cdAgreement" className="orders-input" value={form.cdAgreement}
+                                            onChange={event => set('cdAgreement', event.target.value)}>
+                                            {settings.agreements.map(agreement => (
+                                                <option key={agreement.num} value={agreement.num}>{agreement.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
+                                {settings && settings.agreements.length === 0 && (
+                                    <p className="sd-note">
+                                        {settings.profileError
+                                            ? `Споразуменията от Еконт не се заредиха (${settings.profileError}).`
+                                            : 'В профила ви в Еконт няма споразумения за наложен платеж.'}
+                                        {' '}Ще се ползва това по подразбиране.
+                                    </p>
+                                )}
+
+                                <div className="sd-field">
+                                    <span className="sd-label" id="sd-items-label">Опис за касовия бон</span>
+                                    <p className="sd-hint">Еконт издава касовия бон на клиента от ваше име по този опис.</p>
+
+                                    <div className="sd-items" role="group" aria-labelledby="sd-items-label" aria-describedby={describedBy('items')}>
+                                        <div className="sd-items-head" aria-hidden="true">
+                                            <span>Описание</span>
+                                            <span>Брой</span>
+                                            <span>Цена/бр. (€)</span>
+                                            <span className="sd-items-sum">Сума</span>
+                                            <span />
+                                        </div>
+
+                                        {form.items.map((row, index) => {
+                                            const bad = Boolean(errors.items) && Boolean(rowProblem(row));
+                                            return (
+                                                <div className="sd-item" key={row.key}>
+                                                    <input className="orders-input" maxLength={150} value={row.description} placeholder="Описание"
+                                                        aria-label={`Ред ${index + 1}: описание`} aria-invalid={bad || undefined}
+                                                        onChange={event => setItem(row.key, 'description', event.target.value)} />
+                                                    <input className="orders-input" inputMode="numeric" value={row.count} placeholder="Брой"
+                                                        aria-label={`Ред ${index + 1}: брой`} aria-invalid={bad || undefined}
+                                                        onChange={event => setItem(row.key, 'count', event.target.value)} />
+                                                    <input className="orders-input" inputMode="decimal" value={row.price} placeholder="Цена/бр."
+                                                        aria-label={`Ред ${index + 1}: цена за брой`} aria-invalid={bad || undefined}
+                                                        onChange={event => setItem(row.key, 'price', event.target.value)} />
+                                                    <span className="sd-items-sum">
+                                                        {formatMoney((toNumber(row.count) || 0) * (toNumber(row.price) || 0))}
+                                                    </span>
+                                                    <button type="button" className="sd-item-remove" aria-label={`Махни ред ${index + 1}`}
+                                                        onClick={() => set('items', form.items.filter(item => item.key !== row.key))}>
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <button type="button" className="orders-text-btn sd-add-row"
+                                        onClick={() => set('items', [...form.items, itemRow()])}>
+                                        + Добави ред
+                                    </button>
+                                    {errorText('items')}
+                                </div>
+                            </>
+                        )}
                     </section>
                 </div>
 

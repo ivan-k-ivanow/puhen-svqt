@@ -66,9 +66,13 @@ adminOrdersController.get('/production', async (req, res) => {
     }
 });
 
-// Тестов или реален Еконт – за надписа в прозореца за товарителница.
-adminOrdersController.get('/econt-environment', (req, res) => {
-    return res.json({ environment: econtService.environment() });
+// За прозореца за товарителница: тестов или реален Еконт и споразуменията за наложен платеж.
+adminOrdersController.get('/econt-settings', async (req, res) => {
+    try {
+        return res.json(await econtService.getSettings());
+    } catch (error) {
+        return sendError(res, error, 'Грешка при зареждането на настройките за Еконт.');
+    }
 });
 
 adminOrdersController.get('/:id', async (req, res) => {

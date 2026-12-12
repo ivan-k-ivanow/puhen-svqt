@@ -308,7 +308,98 @@
     outline-offset: 2px;
 }
 
+/* Наложен платеж и опис за касовия бон */
+.sd-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.sd-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: #8f6a5e;
+}
+
+.sd-hint {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #7a5c52;
+}
+
+.sd-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sd-items-head,
+.sd-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 70px 110px 90px 36px;
+    gap: 8px;
+    align-items: center;
+}
+
+.sd-items-head {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #7a5c52;
+}
+
+.sd-items-sum {
+    text-align: right;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sd-items-head .sd-items-sum {
+    font-size: 0.75rem;
+}
+
+.sd-item-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: #7a5c52;
+    cursor: pointer;
+}
+
+.sd-item-remove:hover {
+    background: #fcf0e8;
+    color: #a12626;
+}
+
+.sd-add-row {
+    align-self: flex-start;
+}
+
 @media (max-width: 640px) {
+    .sd-items-head {
+        display: none;
+    }
+
+    .sd-item {
+        grid-template-columns: 1fr 1fr 36px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #f0e4db;
+    }
+
+    .sd-item > input:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .sd-item .sd-items-sum {
+        display: none;
+    }
+
     .sd-backdrop {
         padding: 0;
     }

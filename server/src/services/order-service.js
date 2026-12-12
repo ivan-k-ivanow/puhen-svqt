@@ -609,6 +609,8 @@ async function createShipment(id, options) {
         price: label.price,
         currency: label.currency,
         cdAmount: options.cdAmount,
+        cdAgreement: options.cdAmount > 0 ? options.cdAgreement ?? null : null,
+        items: options.items,
         payer: options.payer,
         size: options.size,
         dimensions: options.dimensions ?? null,

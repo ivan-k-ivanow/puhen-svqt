@@ -73,9 +73,9 @@ export function updateOrderStatus(id, status, trackingNumber) {
 
 // ---------- Товарителница в Еконт ----------
 
-// { environment: 'demo' | 'production' }
-export function getEcontEnvironment() {
-    return request(`${BASE_URL}/econt-environment`, {}, 'Грешка при зареждането на настройките за Еконт.');
+// { environment: 'demo' | 'production', agreements: [{ num, method, label }], defaultAgreement }
+export function getEcontSettings() {
+    return request(`${BASE_URL}/econt-settings`, {}, 'Грешка при зареждането на настройките за Еконт.');
 }
 
 // Само цената – нищо не се създава. { price, currency, environment }
