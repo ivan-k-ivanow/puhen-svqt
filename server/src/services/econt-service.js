@@ -369,7 +369,9 @@ async function buildLabel(options) {
                 },
                 packingListType: 'digital',
                 packingList: options.items.map(item => ({
+                    inventoryNum: item.inventoryNum,
                     description: item.description,
+                    weight: item.weight,
                     count: item.count,
                     price: item.price,
                 })),

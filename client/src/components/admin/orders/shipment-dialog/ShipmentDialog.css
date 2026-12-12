@@ -338,9 +338,24 @@
 .sd-items-head,
 .sd-item {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 70px 110px 90px 36px;
+    grid-template-columns: 110px minmax(0, 1fr) 76px 58px 84px 78px 32px;
     gap: 8px;
     align-items: center;
+}
+
+.sd-cell {
+    display: block;
+    min-width: 0;
+}
+
+/* Надписите над полетата се виждат само на телефон (на компютър има заглавен ред) */
+.sd-cell-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .sd-items-head {
@@ -387,13 +402,38 @@
     }
 
     .sd-item {
-        grid-template-columns: 1fr 1fr 36px;
-        padding-bottom: 8px;
+        grid-template-columns: 1fr 1fr 32px;
+        grid-template-areas:
+            "desc desc remove"
+            "num weight ."
+            "count price .";
+        gap: 6px 8px;
+        padding-bottom: 10px;
         border-bottom: 1px solid #f0e4db;
     }
 
-    .sd-item > input:first-child {
-        grid-column: 1 / -1;
+    .sd-cell-label {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        display: block;
+        margin-bottom: 2px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #7a5c52;
+    }
+
+    .sd-cell--desc { grid-area: desc; }
+    .sd-cell--num { grid-area: num; }
+    .sd-cell--weight { grid-area: weight; }
+    .sd-cell--count { grid-area: count; }
+    .sd-cell--price { grid-area: price; }
+
+    .sd-cell--remove {
+        grid-area: remove;
+        align-self: end;
     }
 
     .sd-item .sd-items-sum {

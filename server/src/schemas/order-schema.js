@@ -223,7 +223,10 @@ export const shipmentSchema = zod.object({
     cod: zod.boolean().default(false),
     items: zod
         .array(zod.object({
+            // В e-Econt „№ на артикул“ и „Тегло“ са задължителни в бързия опис.
+            inventoryNum: zod.string().trim().min(1, 'Въведете № на артикул').max(50),
             description: zod.string().trim().min(2, 'Въведете описание на артикула').max(150),
+            weight: zod.coerce.number().positive('Въведете тегло на артикула').max(1000),
             count: zod.coerce.number().int('Броят трябва да е цяло число').min(1, 'Поне 1 брой').max(1000),
             price: zod.coerce.number().min(0, 'Цената не може да е отрицателна').max(100000),
         }))

@@ -8,6 +8,7 @@ import {
 } from '../../../econt/econt-delivery';
 import { calculateShipment, createShipment, getEcontSettings } from '../../../../services/orders';
 import { formatMoney, formatOrderNumber } from '../../../../utils/orders';
+import { slugify } from '../../../../utils/catalog';
 import './ShipmentDialog.css';
 
 // Както в e-Econt.
@@ -53,10 +54,11 @@ function remember(values) {
 
 let rowId = 0;
 
-// Ред от описа за касовия бон.
+// Ред от описа за касовия бон. № на артикул – от името (нямаме отделни кодове).
+// Тегло – празно = част от теглото на пратката (според броя).
 function itemRow(description = '', count = '1', price = '') {
     rowId += 1;
-    return { key: `row-${rowId}`, description, count, price };
+    return { key: `row-${rowId}`, inventoryNum: slugify(description).slice(0, 50), description, weight: '', count, price };
 }
 
 function initialForm(order) {
@@ -90,10 +92,27 @@ function toNumber(value) {
 }
 
 function rowProblem(row) {
+    if (!row.inventoryNum.trim()) return 'Въведете № на артикул на всеки ред.';
     if (row.description.trim().length < 2) return 'Въведете описание на всеки ред.';
+    if (String(row.weight).trim() !== '' && !(toNumber(row.weight) > 0)) return 'Теглото трябва да е над 0 кг.';
     if (!(Number.isInteger(toNumber(row.count)) && toNumber(row.count) >= 1)) return 'Броят трябва да е цяло число, поне 1.';
     if (!(toNumber(row.price) >= 0) || String(row.price).trim() === '') return 'Въведете цена на всеки ред.';
     return null;
+}
+
+function parcelWeight(form) {
+    return form.weight === 'OVER' ? toNumber(form.exactWeight) || 0 : form.weight;
+}
+
+// Тегло на ред, ако не е въведено: теглото на пратката, разделено според броя.
+function autoWeight(form, row) {
+    const units = form.items.reduce((sum, item) => sum + (toNumber(item.count) || 0), 0);
+    const share = units > 0 ? parcelWeight(form) * (toNumber(row.count) || 0) / units : 0;
+    return Math.max(0.01, Math.round(share * 100) / 100);
+}
+
+function rowWeight(form, row) {
+    return String(row.weight).trim() !== '' ? toNumber(row.weight) : autoWeight(form, row);
 }
 
 function itemsTotal(items) {
@@ -151,11 +170,17 @@ function payload(form) {
         dimensions: form.size === 'CUSTOM'
             ? { l: toNumber(form.dimensions.l), w: toNumber(form.dimensions.w), h: toNumber(form.dimensions.h) }
             : null,
-        weight: form.weight === 'OVER' ? toNumber(form.exactWeight) : form.weight,
+        weight: parcelWeight(form),
         packCount: toNumber(form.packCount),
         cod: form.cod,
         items: form.cod
-            ? form.items.map(row => ({ description: row.description.trim(), count: toNumber(row.count), price: toNumber(row.price) }))
+            ? form.items.map(row => ({
+                inventoryNum: row.inventoryNum.trim(),
+                description: row.description.trim(),
+                weight: rowWeight(form, row),
+                count: toNumber(row.count),
+                price: toNumber(row.price),
+            }))
             : [],
         cdAgreement: form.cod ? form.cdAgreement || null : null,
         payer: form.payer,
@@ -469,11 +494,16 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
 
                                 <div className="sd-field">
                                     <span className="sd-label" id="sd-items-label">Опис за касовия бон</span>
-                                    <p className="sd-hint">Еконт издава касовия бон на клиента от ваше име по този опис.</p>
+                                    <p className="sd-hint">
+                                        Еконт издава касовия бон на клиента от ваше име по този опис.
+                                        Ако теглото на ред е празно, теглото на пратката се разделя според броя.
+                                    </p>
 
                                     <div className="sd-items" role="group" aria-labelledby="sd-items-label" aria-describedby={describedBy('items')}>
                                         <div className="sd-items-head" aria-hidden="true">
+                                            <span>№ артикул</span>
                                             <span>Описание</span>
+                                            <span>Тегло (кг)</span>
                                             <span>Брой</span>
                                             <span>Цена/бр. (€)</span>
                                             <span className="sd-items-sum">Сума</span>
@@ -482,21 +512,43 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
 
                                         {form.items.map((row, index) => {
                                             const bad = Boolean(errors.items) && Boolean(rowProblem(row));
+                                            const autoText = String(autoWeight(form, row)).replace('.', ',');
                                             return (
                                                 <div className="sd-item" key={row.key}>
-                                                    <input className="orders-input" maxLength={150} value={row.description} placeholder="Описание"
-                                                        aria-label={`Ред ${index + 1}: описание`} aria-invalid={bad || undefined}
-                                                        onChange={event => setItem(row.key, 'description', event.target.value)} />
-                                                    <input className="orders-input" inputMode="numeric" value={row.count} placeholder="Брой"
-                                                        aria-label={`Ред ${index + 1}: брой`} aria-invalid={bad || undefined}
-                                                        onChange={event => setItem(row.key, 'count', event.target.value)} />
-                                                    <input className="orders-input" inputMode="decimal" value={row.price} placeholder="Цена/бр."
-                                                        aria-label={`Ред ${index + 1}: цена за брой`} aria-invalid={bad || undefined}
-                                                        onChange={event => setItem(row.key, 'price', event.target.value)} />
-                                                    <span className="sd-items-sum">
+                                                    <label className="sd-cell sd-cell--num">
+                                                        <span className="sd-cell-label">№ артикул</span>
+                                                        <input className="orders-input" maxLength={50} value={row.inventoryNum} placeholder="№ артикул"
+                                                            aria-label={`Ред ${index + 1}: № на артикул`} aria-invalid={bad || undefined}
+                                                            onChange={event => setItem(row.key, 'inventoryNum', event.target.value)} />
+                                                    </label>
+                                                    <label className="sd-cell sd-cell--desc">
+                                                        <span className="sd-cell-label">Описание</span>
+                                                        <input className="orders-input" maxLength={150} value={row.description} placeholder="Описание"
+                                                            aria-label={`Ред ${index + 1}: описание`} aria-invalid={bad || undefined}
+                                                            onChange={event => setItem(row.key, 'description', event.target.value)} />
+                                                    </label>
+                                                    <label className="sd-cell sd-cell--weight">
+                                                        <span className="sd-cell-label">Тегло (кг)</span>
+                                                        <input className="orders-input" inputMode="decimal" value={row.weight} placeholder={autoText}
+                                                            aria-label={`Ред ${index + 1}: тегло в кг (празно = ${autoText})`} aria-invalid={bad || undefined}
+                                                            onChange={event => setItem(row.key, 'weight', event.target.value)} />
+                                                    </label>
+                                                    <label className="sd-cell sd-cell--count">
+                                                        <span className="sd-cell-label">Брой</span>
+                                                        <input className="orders-input" inputMode="numeric" value={row.count} placeholder="Брой"
+                                                            aria-label={`Ред ${index + 1}: брой`} aria-invalid={bad || undefined}
+                                                            onChange={event => setItem(row.key, 'count', event.target.value)} />
+                                                    </label>
+                                                    <label className="sd-cell sd-cell--price">
+                                                        <span className="sd-cell-label">Цена/бр. (€)</span>
+                                                        <input className="orders-input" inputMode="decimal" value={row.price} placeholder="Цена/бр."
+                                                            aria-label={`Ред ${index + 1}: цена за брой`} aria-invalid={bad || undefined}
+                                                            onChange={event => setItem(row.key, 'price', event.target.value)} />
+                                                    </label>
+                                                    <span className="sd-items-sum sd-cell--sum">
                                                         {formatMoney((toNumber(row.count) || 0) * (toNumber(row.price) || 0))}
                                                     </span>
-                                                    <button type="button" className="sd-item-remove" aria-label={`Махни ред ${index + 1}`}
+                                                    <button type="button" className="sd-item-remove sd-cell--remove" aria-label={`Махни ред ${index + 1}`}
                                                         onClick={() => set('items', form.items.filter(item => item.key !== row.key))}>
                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                                                     </button>
