@@ -9,19 +9,13 @@ import './Production.css';
 // новите не влизат, докато не бъдат потвърдени.
 const BUCKETS = {
     CONFIRMED: 'todo',
-    IN_PROGRESS: 'making',
     READY: 'ready',
 };
 
 const COUNTS = [
     { key: 'todo', label: 'за правене' },
-    { key: 'making', label: 'в изработка' },
     { key: 'ready', label: 'готови' },
 ];
-
-function isPending(bucket) {
-    return bucket === 'todo' || bucket === 'making';
-}
 
 function pieces(count) {
     return `${count} бр.`;
@@ -73,7 +67,6 @@ function groupByProduct(orders) {
                     image: item.product?.images?.[0]?.url || '',
                     hasPersonalization: (item.product?._count?.fields ?? 0) > 0,
                     todo: 0,
-                    making: 0,
                     ready: 0,
                     urgent: 0,
                     deadlines: [],
@@ -83,7 +76,7 @@ function groupByProduct(orders) {
             const group = groups.get(key);
             group[bucket] += quantity;
 
-            if (isPending(bucket)) {
+            if (bucket === 'todo') {
                 group.deadlines.push(order.deadline);
 
                 // Бройки със срок до 3 дни (и просрочените), които още не са готови.
@@ -95,7 +88,7 @@ function groupByProduct(orders) {
     }
 
     const rows = [...groups.values()].map(group => {
-        const pending = group.todo + group.making;
+        const pending = group.todo;
         const total = pending + group.ready;
         const nextDeadline = pending > 0 ? [...group.deadlines].sort(byDeadline)[0] : null;
 
@@ -140,7 +133,7 @@ export default function Production() {
 
     const totals = useMemo(() => {
         const sum = key => rows.reduce((total, row) => total + row[key], 0);
-        return { todo: sum('todo'), making: sum('making'), ready: sum('ready'), urgent: sum('urgent') };
+        return { todo: sum('todo'), ready: sum('ready'), urgent: sum('urgent') };
     }, [rows]);
 
     return (
@@ -150,7 +143,7 @@ export default function Production() {
                     <h2>Изработка</h2>
                     {!isLoading && !error && (
                         <p className="orders-muted">
-                            {pieces(totals.todo)} за правене · {totals.making} в изработка · {totals.ready} готови за пращане
+                            {pieces(totals.todo)} за правене · {totals.ready} готови за пращане
                         </p>
                     )}
                 </div>
@@ -166,7 +159,6 @@ export default function Production() {
                 <div className="pr-row pr-row--head" aria-hidden="true">
                     <span>Продукт</span>
                     <span className="pr-head-num">За правене</span>
-                    <span className="pr-head-num">В изработка</span>
                     <span className="pr-head-num">Готови</span>
                     <span>Напредък</span>
                     <span>Най-близък срок</span>

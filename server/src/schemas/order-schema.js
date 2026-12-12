@@ -3,7 +3,6 @@ import * as zod from 'zod';
 export const ORDER_STATUSES = [
     'NEW',
     'CONFIRMED',
-    'IN_PROGRESS',
     'READY',
     'LABEL_CREATED',
     'SHIPPED',

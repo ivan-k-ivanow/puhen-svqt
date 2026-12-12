@@ -103,6 +103,8 @@ model ProductField {
 enum OrderStatus {
   NEW
   CONFIRMED
+  // „В изработка“ не се ползва вече – поръчките минават от CONFIRMED направо в READY.
+  // Остава заради старата история на поръчките.
   IN_PROGRESS
   READY
   // Създадена е товарителница в Еконт (от админа).

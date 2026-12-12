@@ -156,7 +156,7 @@ function checkStatusChange(current, status) {
         throw new OrderValidationError('Създайте товарителница от поръчката – статусът се сменя сам.');
     }
 
-    const earlier = ['NEW', 'CONFIRMED', 'IN_PROGRESS', 'READY'];
+    const earlier = ['NEW', 'CONFIRMED', 'READY'];
 
     if (current.econtShipment && earlier.includes(status)) {
         throw new OrderValidationError('Първо анулирайте товарителницата в Еконт.');
@@ -559,7 +559,7 @@ function orderNumberLabel(order) {
     return `ПС-${String(order.number).padStart(4, '0')}`;
 }
 
-const SHIPMENT_STATUSES = ['CONFIRMED', 'IN_PROGRESS', 'READY'];
+const SHIPMENT_STATUSES = ['CONFIRMED', 'READY'];
 
 async function shipmentOrder(id) {
     const order = await orderRepository.getOrderById(id);

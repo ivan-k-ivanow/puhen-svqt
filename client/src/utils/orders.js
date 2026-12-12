@@ -1,10 +1,10 @@
 // Етикети и помощни функции за поръчките.
 // Стойностите (NEW, ECONT …) са същите като enum-ите в prisma/schema.prisma.
 
+// „В изработка“ (IN_PROGRESS) не се ползва: от „Потвърдена“ поръчката става направо „Готова“.
 export const STATUS_FLOW = [
     'NEW',
     'CONFIRMED',
-    'IN_PROGRESS',
     'READY',
     'LABEL_CREATED',
     'SHIPPED',
@@ -23,6 +23,7 @@ export const STATUSES = [...STATUS_FLOW, 'CANCELLED'];
 // Поръчки, по които вече няма работа.
 export const CLOSED_STATUSES = ['SHIPPED', 'DELIVERED', 'CANCELLED'];
 
+// IN_PROGRESS остава в надписите заради старата история на поръчките.
 export const STATUS_LABELS = {
     NEW: 'Нова',
     CONFIRMED: 'Потвърдена',
@@ -49,7 +50,6 @@ export const STATUS_TAB_LABELS = {
 // Текст на бутона за преминаване към съответния статус.
 export const NEXT_STEP_LABELS = {
     CONFIRMED: 'Потвърди поръчката',
-    IN_PROGRESS: 'Започни изработката',
     READY: 'Маркирай като готова',
     LABEL_CREATED: 'Създай товарителница',
     SHIPPED: 'Маркирай като изпратена',

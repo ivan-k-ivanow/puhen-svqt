@@ -45,7 +45,7 @@ async function getProductionOrders() {
     return await prisma.order.findMany({
         where: {
             archivedAt: null,
-            status: { in: ['CONFIRMED', 'IN_PROGRESS', 'READY'] },
+            status: { in: ['CONFIRMED', 'READY'] },
         },
         // Само бройки, статус и срок – без данни за клиента.
         select: {

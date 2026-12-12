@@ -199,7 +199,7 @@ export default function OrderDetails() {
         : undefined;
     const needsTracking = nextStatus === 'SHIPPED' && order.courier !== 'PICKUP' && !order.trackingNumber;
     const canCreateShipment = order.courier === 'ECONT' && !shipment && !order.archivedAt
-        && ['CONFIRMED', 'IN_PROGRESS', 'READY'].includes(order.status);
+        && ['CONFIRMED', 'READY'].includes(order.status);
 
     // При възстановяване връщаме последния статус преди отказа.
     const statusBeforeCancel =

@@ -37,10 +37,10 @@
   overflow: hidden;
 }
 
-/* Ред на продукт: продукт | 3 бройки | напредък | срок */
+/* Ред на продукт: продукт | 2 бройки | напредък | срок */
 .pr-row {
   display: grid;
-  grid-template-columns: minmax(0, 2.6fr) repeat(3, 104px) minmax(0, 1fr) 150px;
+  grid-template-columns: minmax(0, 2.6fr) repeat(2, 120px) minmax(0, 1fr) 150px;
   gap: 14px;
   align-items: center;
   padding: 12px 20px;
@@ -205,10 +205,10 @@
 
   .pr-row,
   .pr-row:last-child {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      "product product product"
-      "todo making ready";
+      "product product"
+      "todo ready";
     gap: 0;
     padding: 0;
     overflow: hidden;
@@ -251,7 +251,6 @@
   }
 
   .pr-num--todo { grid-area: todo; }
-  .pr-num--making { grid-area: making; }
   .pr-num--ready { grid-area: ready; }
 
   .pr-num b {
