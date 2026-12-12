@@ -218,10 +218,10 @@ export default function ProductTable() {
                     )}
                 </div>
 
-                <div className="pt-top-actions">
+                {/* <div className="pt-top-actions">
                     <Link to="/admin/categories/create" className="pt-ghost-btn">+ Категория</Link>
                     <Link to="/admin/products/create" className="orders-btn">+ Нов продукт</Link>
-                </div>
+                </div> */}
             </div>
 
             {categories.length > 0 && (
