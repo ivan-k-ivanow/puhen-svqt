@@ -144,9 +144,9 @@
 }
 
 @media (max-width: 900px) {
-    /* На телефон хедърът не е залепен. */
+    /* На телефон залепеният хедър е само един ред. */
     .products {
-        scroll-margin-top: 0;
+        scroll-margin-top: 70px;
     }
 }
 

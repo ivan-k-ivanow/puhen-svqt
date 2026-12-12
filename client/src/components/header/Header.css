@@ -49,29 +49,61 @@
     white-space: nowrap;
 }
 
-@media (max-width: 900px) {
-    /* На телефон хедърът е висок – не го държим залепен горе. */
-    .site-header {
-        position: relative;
-    }
+/* Бутоните за меню и търсене са само за телефон. */
+.site-header-icon {
+    display: none;
+}
 
+@media (max-width: 900px) {
+    /* Телефон: меню отляво, логото в средата, лупа отдясно. */
     .site-header-top {
-        gap: 12px;
-        height: 64px;
-        padding: 0 16px;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: 8px 4px;
+        height: auto;
+        padding: 8px;
     }
 
     .site-header-top::after {
         display: none;
     }
 
-    .site-header-logo img {
-        width: 112px;
+    .site-header-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 12px;
+        background: none;
+        color: #5c463e;
+        cursor: pointer;
     }
+
+    .site-header-icon:hover,
+    .site-header-search-toggle.open {
+        background: #fcf0e8;
+    }
+
+    .site-header-icon:focus-visible {
+        outline: 3px solid #8f6a5e;
+        outline-offset: 2px;
+    }
+
+    .site-header-logo {
+        margin: 0 auto;
+    }
+
+    .site-header-logo img {
+        width: 124px;
+    }
+
 }
 
 @media (max-width: 360px) {
     .site-header-logo img {
-        width: 96px;
+        width: 108px;
     }
 }

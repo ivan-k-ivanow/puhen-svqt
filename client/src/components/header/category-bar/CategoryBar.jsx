@@ -1,18 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import {
-    NAV_TYPE_COUNT,
-    PRODUCT_TYPES,
-    catalogUrl,
-    collectOccasions,
-    productImage,
-    scrollToCatalog,
-} from "../../../utils/catalog";
+import { catalogUrl, scrollToCatalog } from "../../../utils/catalog";
+import { productLabel, useNavData } from "../use-nav-data";
 import "./CategoryBar.css";
-
-function productLabel(count) {
-    return count === 1 ? "продукт" : "продукта";
-}
 
 function Chevron() {
     return (
@@ -42,26 +32,7 @@ export default function CategoryBar({ products }) {
     const onCatalog = pathname === "/products";
     const activeType = onCatalog ? searchParams.get("vid") : null;
 
-    // Видовете с поне един продукт, с брой и снимка за менюто.
-    const types = useMemo(
-        () =>
-            PRODUCT_TYPES.map((type) => {
-                const items = products.filter(type.test);
-                const picture =
-                    (type.picture &&
-                        items.find((product) => type.picture.test(product.name))) ||
-                    items[0];
-
-                return { ...type, count: items.length, image: productImage(picture) };
-            }).filter((type) => type.count > 0),
-        [products]
-    );
-
-    const navTypes = types.filter((type) =>
-        PRODUCT_TYPES.slice(0, NAV_TYPE_COUNT).some((t) => t.key === type.key)
-    );
-
-    const occasions = useMemo(() => collectOccasions(products), [products]);
+    const { types, navTypes, occasions } = useNavData(products);
 
     // Затваряме отвореното меню при клик извън лентата или с Esc.
     useEffect(() => {
