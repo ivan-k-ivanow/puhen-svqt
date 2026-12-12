@@ -81,6 +81,11 @@ const LATIN = {
     ш: "sh", щ: "sht", ъ: "a", ь: "y", ю: "yu", я: "ya",
 };
 
+// Номер на продукта: 7 → "PS-007". Ползва се като № на артикул в описа на Еконт.
+export function productCode(code) {
+    return Number.isInteger(code) ? `PS-${String(code).padStart(3, "0")}` : "";
+}
+
 export function slugify(text) {
     return [...(text ?? "").toLocaleLowerCase("bg")]
         .map((letter) => LATIN[letter] ?? letter)

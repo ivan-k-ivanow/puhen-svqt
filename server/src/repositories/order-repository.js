@@ -23,7 +23,7 @@ const detailsInclude = {
     items: {
         include: {
             product: {
-                select: { slug: true },
+                select: { slug: true, code: true },
             },
         },
     },

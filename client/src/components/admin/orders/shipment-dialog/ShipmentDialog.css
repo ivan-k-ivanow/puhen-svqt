@@ -359,6 +359,7 @@
 }
 
 .sd-items-head {
+    align-items: end;
     font-size: 0.75rem;
     font-weight: 600;
     color: #7a5c52;

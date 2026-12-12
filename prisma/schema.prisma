@@ -55,6 +55,8 @@ model Product {
   id               String   @id @default(uuid())
   name             String
   slug             String   @unique
+  // Постоянен номер (PS-001) – № на артикул в описа на Еконт.
+  code             Int      @unique @default(autoincrement())
   price            Decimal
   shortDescription String?
   description      String?

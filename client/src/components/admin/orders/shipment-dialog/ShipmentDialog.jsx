@@ -8,7 +8,7 @@ import {
 } from '../../../econt/econt-delivery';
 import { calculateShipment, createShipment, getEcontSettings } from '../../../../services/orders';
 import { formatMoney, formatOrderNumber } from '../../../../utils/orders';
-import { slugify } from '../../../../utils/catalog';
+import { productCode } from '../../../../utils/catalog';
 import './ShipmentDialog.css';
 
 // Както в e-Econt.
@@ -54,11 +54,11 @@ function remember(values) {
 
 let rowId = 0;
 
-// Ред от описа за касовия бон. № на артикул – от името (нямаме отделни кодове).
-// Тегло – празно = част от теглото на пратката (според броя).
-function itemRow(description = '', count = '1', price = '') {
+// Ред от описа за касовия бон. № на артикул – номерът на продукта (PS-007).
+// Тегло – за един брой, както в e-Econt; празно = теглото на пратката, разделено на всички бройки.
+function itemRow(description = '', count = '1', price = '', inventoryNum = '') {
     rowId += 1;
-    return { key: `row-${rowId}`, inventoryNum: slugify(description).slice(0, 50), description, weight: '', count, price };
+    return { key: `row-${rowId}`, inventoryNum, description, weight: '', count, price };
 }
 
 function initialForm(order) {
@@ -79,7 +79,8 @@ function initialForm(order) {
         items: order.items.map(item => itemRow(
             String(item.name ?? '').slice(0, 150),
             String(item.quantity ?? 1),
-            String(Number(item.unitPrice) || 0)
+            String(Number(item.unitPrice) || 0),
+            productCode(item.product?.code)
         )),
         cdAgreement: '',
         payer: 'RECEIVER',
@@ -104,15 +105,16 @@ function parcelWeight(form) {
     return form.weight === 'OVER' ? toNumber(form.exactWeight) || 0 : form.weight;
 }
 
-// Тегло на ред, ако не е въведено: теглото на пратката, разделено според броя.
-function autoWeight(form, row) {
+// Тегло на един брой, ако не е въведено: теглото на пратката, разделено на всички бройки.
+// Еконт го умножава по броя („Ед. тегло“), така сборът в описа е колкото пратката.
+function autoWeight(form) {
     const units = form.items.reduce((sum, item) => sum + (toNumber(item.count) || 0), 0);
-    const share = units > 0 ? parcelWeight(form) * (toNumber(row.count) || 0) / units : 0;
+    const share = units > 0 ? parcelWeight(form) / units : 0;
     return Math.max(0.01, Math.round(share * 100) / 100);
 }
 
 function rowWeight(form, row) {
-    return String(row.weight).trim() !== '' ? toNumber(row.weight) : autoWeight(form, row);
+    return String(row.weight).trim() !== '' ? toNumber(row.weight) : autoWeight(form);
 }
 
 function itemsTotal(items) {
@@ -496,14 +498,14 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
                                     <span className="sd-label" id="sd-items-label">Опис за касовия бон</span>
                                     <p className="sd-hint">
                                         Еконт издава касовия бон на клиента от ваше име по този опис.
-                                        Ако теглото на ред е празно, теглото на пратката се разделя според броя.
+                                        Теглото е за един брой. Ако е празно, теглото на пратката се разделя поравно на всички бройки.
                                     </p>
 
                                     <div className="sd-items" role="group" aria-labelledby="sd-items-label" aria-describedby={describedBy('items')}>
                                         <div className="sd-items-head" aria-hidden="true">
                                             <span>№ артикул</span>
                                             <span>Описание</span>
-                                            <span>Тегло (кг)</span>
+                                            <span>Тегло/бр. (кг)</span>
                                             <span>Брой</span>
                                             <span>Цена/бр. (€)</span>
                                             <span className="sd-items-sum">Сума</span>
@@ -512,7 +514,7 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
 
                                         {form.items.map((row, index) => {
                                             const bad = Boolean(errors.items) && Boolean(rowProblem(row));
-                                            const autoText = String(autoWeight(form, row)).replace('.', ',');
+                                            const autoText = String(autoWeight(form)).replace('.', ',');
                                             return (
                                                 <div className="sd-item" key={row.key}>
                                                     <label className="sd-cell sd-cell--num">
@@ -528,9 +530,9 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
                                                             onChange={event => setItem(row.key, 'description', event.target.value)} />
                                                     </label>
                                                     <label className="sd-cell sd-cell--weight">
-                                                        <span className="sd-cell-label">Тегло (кг)</span>
+                                                        <span className="sd-cell-label">Тегло/бр. (кг)</span>
                                                         <input className="orders-input" inputMode="decimal" value={row.weight} placeholder={autoText}
-                                                            aria-label={`Ред ${index + 1}: тегло в кг (празно = ${autoText})`} aria-invalid={bad || undefined}
+                                                            aria-label={`Ред ${index + 1}: тегло на брой в кг (празно = ${autoText})`} aria-invalid={bad || undefined}
                                                             onChange={event => setItem(row.key, 'weight', event.target.value)} />
                                                     </label>
                                                     <label className="sd-cell sd-cell--count">

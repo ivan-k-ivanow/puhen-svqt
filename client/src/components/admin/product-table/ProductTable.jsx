@@ -6,6 +6,7 @@ import {
     deleteProduct,
     setProductVisibility,
 } from '../../../services/products';
+import { productCode } from '../../../utils/catalog';
 import '../orders/orders.css';
 import './ProductTable.css';
 
@@ -99,7 +100,7 @@ export default function ProductTable() {
     const visibleProducts = useMemo(() => {
         const list = products.filter(product => {
             if (category && !product.categories?.some(item => item.id === category)) return false;
-            if (query && !product.name.toLowerCase().includes(query)) return false;
+            if (query && !`${product.name} ${productCode(product.code)}`.toLowerCase().includes(query)) return false;
             if (show === 'visible' && !product.isActive) return false;
             if (show === 'hidden' && product.isActive) return false;
             if (show === 'personalized' && fieldCount(product) === 0) return false;
@@ -274,7 +275,7 @@ export default function ProductTable() {
                     id="pt-search"
                     type="search"
                     className="orders-input pt-search"
-                    placeholder="Търси продукт по име"
+                    placeholder="Търси по име или номер (PS-001)"
                     value={search}
                     onChange={event => setSearch(event.target.value)}
                 />
@@ -392,6 +393,7 @@ export default function ProductTable() {
                                         {product.name}
                                     </Link>
                                     <span className="pt-sub">
+                                        {product.code ? `${productCode(product.code)} · ` : ''}
                                         {product.shortDescription ? `${product.shortDescription.trim()} · ` : ''}
                                         {plural(product.images?.length ?? 0, 'снимка', 'снимки')}
                                     </span>
