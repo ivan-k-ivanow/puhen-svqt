@@ -17,10 +17,11 @@
     box-sizing: border-box;
 }
 
-/* Празно място отдясно колкото логото, за да е търсачката в средата. */
-.site-header-top::after {
-    content: "";
+/* Количката отдясно – колкото логото, за да е търсачката в средата. */
+.site-header-actions {
     flex: 0 0 153px;
+    display: flex;
+    justify-content: flex-end;
 }
 
 .site-header-logo {
@@ -64,8 +65,13 @@
         padding: 8px;
     }
 
-    .site-header-top::after {
-        display: none;
+    .site-header-actions {
+        flex: 0 0 auto;
+    }
+
+    /* Отляво място колкото иконата на количката – логото остава в средата. */
+    .site-header-burger {
+        margin-right: 48px;
     }
 
     .site-header-icon {

@@ -48,7 +48,8 @@ function buildFbc(attribution) {
 
 export function buildPurchaseEvent(order, request = {}) {
     const attribution = order.attribution ?? {};
-    const item = order.items?.[0];
+    const items = order.items ?? [];
+    const productIds = [...new Set(items.map(item => item.productId).filter(Boolean))];
     const { first, last } = splitName(order.customerName);
     const city = String(order.deliveryAddress || '').split(',')[0];
     const value = Number(order.total) || 0;
@@ -81,10 +82,17 @@ export function buildPurchaseEvent(order, request = {}) {
         custom_data: {
             currency: 'EUR',
             value,
-            content_ids: item?.productId ? [item.productId] : undefined,
-            content_name: item?.name,
+            content_ids: productIds.length > 0 ? productIds : undefined,
+            contents: items.length > 0
+                ? items.map(item => ({
+                    id: item.productId ?? item.name,
+                    quantity: item.quantity ?? 1,
+                    item_price: Number(item.unitPrice) || 0,
+                }))
+                : undefined,
+            content_name: [...new Set(items.map(item => item.name))].join(', ') || undefined,
             content_type: 'product',
-            num_items: item?.quantity ?? 1,
+            num_items: items.reduce((sum, item) => sum + (item.quantity ?? 1), 0) || 1,
             order_id: `PS-${String(order.number).padStart(4, '0')}`,
         },
     };

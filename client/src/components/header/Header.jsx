@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import HeaderSearch from "./search/HeaderSearch";
 import CategoryBar from "./category-bar/CategoryBar";
 import MobileMenu from "./mobile-menu/MobileMenu";
+import CartButton from "./cart-button/CartButton";
 import { useCatalogProducts } from "../../utils/use-catalog-products";
 import "./Header.css";
 
@@ -84,6 +85,10 @@ export default function Header() {
                 </button>
 
                 <HeaderSearch products={products} />
+
+                <div className="site-header-actions">
+                    <CartButton products={products} />
+                </div>
             </div>
 
             <CategoryBar products={products} />

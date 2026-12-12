@@ -15,7 +15,9 @@ import AdminProduction from './pages/admin/AdminProduction'
 import Order from './pages/order/Order'
 import OrderThankYouPage from './pages/order/OrderThankYouPage'
 import Privacy from './pages/privacy/Privacy'
+import Cart from './pages/cart/Cart'
 import AuthProvider from './contexts/AuthProvider'
+import CartProvider from './contexts/CartProvider'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import CookieConsent from './components/cookie-consent/CookieConsent'
 import ScrollToTop from './components/scroll-to-top/ScrollToTop'
@@ -28,33 +30,36 @@ function App() {
   return (
     <>
       <AuthProvider>
-        <ScrollToTop />
-        <RouteTracker />
-        <AdminBar />
-        <Routes>
-          <Route path="/" element={<><Home /> <CookieConsent /></>} />
-          <Route path="/products" element={<><ProductPage /> <CookieConsent /></>} />
-          <Route path="/products/:slug" element={<><Product /> <CookieConsent /></>} />
-          <Route path="/order" element={<><Order /> <CookieConsent /></>} />
-          <Route path="/order/thank-you" element={<><OrderThankYouPage /> <CookieConsent /></>} />
-          {/* Без банера за бисквитки – иначе той закрива страницата, към която води. */}
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
+        <CartProvider>
+          <ScrollToTop />
+          <RouteTracker />
+          <AdminBar />
+          <Routes>
+            <Route path="/" element={<><Home /> <CookieConsent /></>} />
+            <Route path="/products" element={<><ProductPage /> <CookieConsent /></>} />
+            <Route path="/products/:slug" element={<><Product /> <CookieConsent /></>} />
+            <Route path="/cart" element={<><Cart /> <CookieConsent /></>} />
+            <Route path="/order" element={<><Order /> <CookieConsent /></>} />
+            <Route path="/order/thank-you" element={<><OrderThankYouPage /> <CookieConsent /></>} />
+            {/* Без банера за бисквитки – иначе той закрива страницата, към която води. */}
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/admin/login" element={<AdminLogin />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/admin" element={<Navigate to="/admin/orders" replace />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/products/create" element={<AdminCreateProduct />} />
-            <Route path="/admin/products/edit/:id" element={<AdminEditProduct />} />
-            <Route path="/admin/categories/create" element={<AdminCreateCategory />} />
-            <Route path="/admin/orders" element={<AdminOrders />} />
-            <Route path="/admin/orders/create" element={<AdminCreateOrder />} />
-            <Route path="/admin/orders/edit/:id" element={<AdminEditOrder />} />
-            <Route path="/admin/orders/:id" element={<AdminOrder />} />
-            <Route path="/admin/production" element={<AdminProduction />} />
-          </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/admin" element={<Navigate to="/admin/orders" replace />} />
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/products/create" element={<AdminCreateProduct />} />
+              <Route path="/admin/products/edit/:id" element={<AdminEditProduct />} />
+              <Route path="/admin/categories/create" element={<AdminCreateCategory />} />
+              <Route path="/admin/orders" element={<AdminOrders />} />
+              <Route path="/admin/orders/create" element={<AdminCreateOrder />} />
+              <Route path="/admin/orders/edit/:id" element={<AdminEditOrder />} />
+              <Route path="/admin/orders/:id" element={<AdminOrder />} />
+              <Route path="/admin/production" element={<AdminProduction />} />
+            </Route>
 
-        </Routes>
+          </Routes>
+        </CartProvider>
       </AuthProvider>
     </>
   )

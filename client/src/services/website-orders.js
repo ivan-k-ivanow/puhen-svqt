@@ -1,10 +1,11 @@
 // Изпраща заявка за поръчка от сайта (със снимките за персонализация).
+// photos: [{ name: 'photos_<номер на продукта>_<id на полето>', file }]
 export async function submitWebsiteOrder(data, photos) {
     const formData = new FormData();
     formData.append('data', JSON.stringify(data));
 
-    for (const { fieldId, file } of photos) {
-        formData.append(`photos_${fieldId}`, file);
+    for (const { name, file } of photos) {
+        formData.append(name, file, file.name);
     }
 
     const response = await fetch(`${import.meta.env.VITE_API_URL}/api/orders`, {

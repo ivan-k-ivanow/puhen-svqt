@@ -1,0 +1,79 @@
+.cp-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.cp-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cp-row dt {
+    font-size: 0.8rem;
+    color: #7a5c52;
+}
+
+.cp-row dd {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: #5c463e;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.cp-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.cp-photo {
+    display: block;
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid #f0e4db;
+    background: #fdf8f5;
+}
+
+.cp-photo--missing {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    color: #a88d82;
+}
+
+/* По-сбито – в мини количката и обобщението на поръчката. */
+.cp-list--compact {
+    gap: 4px;
+}
+
+.cp-list--compact .cp-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+}
+
+.cp-list--compact .cp-row dt::after {
+    content: ":";
+}
+
+.cp-list--compact .cp-row dd {
+    font-size: 0.85rem;
+}
+
+.cp-list--compact .cp-photo {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+}

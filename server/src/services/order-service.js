@@ -323,67 +323,120 @@ function checkPersonalization(fields, values, filesByField) {
     }
 }
 
-async function createWebsiteOrder(data, files) {
-    const product = await productRepository.getProductById(data.productId);
-
-    if (!product || !product.isActive) {
-        throw new OrderValidationError('Продуктът не е наличен.');
-    }
-
-    // Снимките пристигат като photos_<id на полето>.
-    const fieldIds = new Set(product.fields.map(field => field.id));
-    const filesByField = {};
+// Снимките пристигат като photos_<номер на продукта>_<id на полето>.
+// Старият формат (един продукт) е photos_<id на полето> – това е продукт 0.
+function groupOrderPhotos(files, items) {
+    const groups = items.map(() => ({}));
 
     for (const file of files) {
-        const fieldId = file.fieldname.replace(/^photos_/, '');
+        const match = /^photos_(?:(\d+)_)?(.+)$/.exec(file.fieldname);
+        const index = match ? Number(match[1] ?? 0) : -1;
+        const fieldId = match?.[2];
+        const item = items[index];
 
-        if (!file.fieldname.startsWith('photos_') || !fieldIds.has(fieldId)) {
+        if (!item || !item.product.fields.some(field => field.id === fieldId && field.type === 'PHOTO')) {
             throw new OrderValidationError('Невалидна снимка.');
         }
 
-        (filesByField[fieldId] ??= []).push(file);
+        (groups[index][fieldId] ??= []).push(file);
     }
 
-    checkPersonalization(product.fields, data.personalization, filesByField);
+    return groups;
+}
+
+// Персонализацията на един продукт: текстовете от формата и качените снимки.
+async function buildPersonalization(product, values, filesByField, folder, uploadedPaths) {
+    const personalization = [];
+
+    for (const field of product.fields) {
+        if (field.type === 'PHOTO') {
+            const photos = [];
+
+            for (const file of filesByField[field.id] ?? []) {
+                const photo = await orderPhotoService.uploadOrderPhoto(file, folder);
+                uploadedPaths.push(photo.path);
+                photos.push(photo);
+            }
+
+            if (photos.length > 0) {
+                personalization.push({ fieldId: field.id, label: field.label, type: field.type, value: photos });
+            }
+
+            continue;
+        }
+
+        const value = (values[field.id] ?? '').trim();
+
+        if (value) {
+            personalization.push({ fieldId: field.id, label: field.label, type: field.type, value });
+        }
+    }
+
+    return personalization;
+}
+
+async function createWebsiteOrder(data, files) {
+    // Всеки продукт от количката трябва да съществува и да се продава.
+    const productsById = new Map();
+    const items = [];
+
+    for (const item of data.items) {
+        if (!productsById.has(item.productId)) {
+            productsById.set(item.productId, await productRepository.getProductById(item.productId));
+        }
+
+        const product = productsById.get(item.productId);
+
+        if (!product || !product.isActive) {
+            throw new OrderValidationError(
+                product
+                    ? `„${product.name}“ вече не се предлага. Махнете го от количката.`
+                    : 'Един от продуктите вече не се предлага. Махнете го от количката.'
+            );
+        }
+
+        items.push({ ...item, product });
+    }
+
+    const filesByItem = groupOrderPhotos(files, items);
+
+    items.forEach((item, index) => {
+        try {
+            checkPersonalization(item.product.fields, item.personalization, filesByItem[index]);
+        } catch (error) {
+            // При няколко продукта казваме и за кой е грешката.
+            if (error instanceof OrderValidationError && items.length > 1) {
+                throw new OrderValidationError(`${item.product.name}: ${error.message}`);
+            }
+
+            throw error;
+        }
+    });
 
     const folder = `orders/${new Date().toISOString().slice(0, 10)}-${randomUUID()}`;
     const uploadedPaths = [];
 
     try {
-        const personalization = [];
+        const orderItems = [];
 
-        for (const field of product.fields) {
-            if (field.type === 'PHOTO') {
-                const photos = [];
+        for (const [index, item] of items.entries()) {
+            const personalization = await buildPersonalization(
+                item.product,
+                item.personalization,
+                filesByItem[index],
+                folder,
+                uploadedPaths
+            );
 
-                for (const file of filesByField[field.id] ?? []) {
-                    const photo = await orderPhotoService.uploadOrderPhoto(file, folder);
-                    uploadedPaths.push(photo.path);
-                    photos.push(photo);
-                }
-
-                if (photos.length > 0) {
-                    personalization.push({ fieldId: field.id, label: field.label, type: field.type, value: photos });
-                }
-
-                continue;
-            }
-
-            const value = (data.personalization[field.id] ?? '').trim();
-
-            if (value) {
-                personalization.push({ fieldId: field.id, label: field.label, type: field.type, value });
-            }
+            orderItems.push({
+                productId: item.product.id,
+                name: item.product.name,
+                quantity: item.quantity,
+                // Цената е винаги от базата, не от браузъра.
+                unitPrice: Number(item.product.price) || 0,
+                personalization: personalization.length > 0 ? personalization : undefined,
+            });
         }
-
-        const unitPrice = Number(product.price) || 0;
-        const items = [{
-            productId: product.id,
-            name: product.name,
-            quantity: data.quantity,
-            unitPrice,
-            personalization: personalization.length > 0 ? personalization : undefined,
-        }];
 
         const order = await orderRepository.createOrder(
             {
@@ -401,8 +454,8 @@ async function createWebsiteOrder(data, files) {
                 substitutionConsent: data.substitutionConsent,
                 privacyAcceptedAt: new Date(),
                 attribution: data.attribution && Object.keys(data.attribution).length > 0 ? data.attribution : undefined,
-                items,
-                total: calculateTotal(items),
+                items: orderItems,
+                total: calculateTotal(orderItems),
             },
             'Заявката е изпратена от сайта'
         );

@@ -1,0 +1,228 @@
+.cart-button-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.cart-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 14px 0 10px;
+    border-radius: 999px;
+    color: #5c463e;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+
+.cart-button:hover,
+.cart-button.open {
+    background: #fcf0e8;
+}
+
+.cart-button:focus-visible {
+    outline: 3px solid #8f6a5e;
+    outline-offset: 2px;
+}
+
+.cart-button-icon {
+    position: relative;
+    display: inline-flex;
+}
+
+.cart-badge {
+    position: absolute;
+    top: -6px;
+    right: -9px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #b4483a;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* МИНИ КОЛИЧКА (само компютър) */
+
+.mini-cart {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 20;
+    width: 370px;
+    padding: 18px;
+    box-sizing: border-box;
+    border: 1px solid #f0e4db;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(92, 70, 62, 0.16);
+    color: #5c463e;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mini-cart-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.mini-cart-items {
+    list-style: none;
+    margin: 0 -6px;
+    padding: 0 6px;
+    max-height: 340px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.mini-cart-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #f0e4db;
+}
+
+.mini-cart-item:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.mini-cart-item img,
+.mini-cart-noimage {
+    flex-shrink: 0;
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #fdf8f5;
+}
+
+.mini-cart-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mini-cart-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.mini-cart-price {
+    font-size: 0.85rem;
+    color: #7a5c52;
+    font-variant-numeric: tabular-nums;
+}
+
+.mini-cart-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 12px;
+    border-top: 1px solid #f0e4db;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.mini-cart-total strong {
+    font-size: 1.15rem;
+}
+
+.mini-cart-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.mini-cart-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid #8f6a5e;
+    border-radius: 12px;
+    background: #8f6a5e;
+    color: #fff;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.mini-cart-btn:hover {
+    background: #5c463e;
+    border-color: #5c463e;
+}
+
+.mini-cart-btn--light {
+    background: #fff;
+    color: #8f6a5e;
+}
+
+.mini-cart-btn--light:hover {
+    background: #fcf0e8;
+    color: #5c463e;
+    border-color: #8f6a5e;
+}
+
+.mini-cart-btn:focus-visible,
+.mini-cart-link:focus-visible {
+    outline: 3px solid #8f6a5e;
+    outline-offset: 2px;
+}
+
+.mini-cart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    text-align: center;
+}
+
+.mini-cart-empty p {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.mini-cart-link {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #8f6a5e;
+}
+
+@media (max-width: 900px) {
+    .cart-button {
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 12px;
+    }
+
+    .cart-button-label {
+        display: none;
+    }
+
+    .mini-cart {
+        display: none;
+    }
+}

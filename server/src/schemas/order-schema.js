@@ -99,8 +99,24 @@ export const updateOrderPaidSchema = zod.object({
 // Поръчка от формата на сайта.
 export const CONTACT_METHODS = ['CALL', 'VIBER', 'MESSENGER'];
 
-export const websiteOrderSchema = zod.object({
+// Най-много продукти (редове от количката) в една поръчка от сайта.
+export const MAX_WEBSITE_ORDER_ITEMS = 20;
+
+const websiteOrderItemSchema = zod.object({
     productId: zod.string().uuid('Невалиден продукт'),
+    quantity: zod.coerce.number().int().min(1).max(500).default(1),
+    personalization: zod.record(zod.string(), zod.string().max(2000)).default({}),
+});
+
+export const websiteOrderSchema = zod.object({
+    // Продуктите от количката – всеки със своята персонализация.
+    items: zod
+        .array(websiteOrderItemSchema)
+        .min(1, 'Количката е празна.')
+        .max(MAX_WEBSITE_ORDER_ITEMS, `Може да поръчате до ${MAX_WEBSITE_ORDER_ITEMS} продукта наведнъж.`)
+        .optional(),
+    // Старият формат – един продукт. Остава, докато в браузърите има отворена старата версия на сайта.
+    productId: zod.string().uuid('Невалиден продукт').optional(),
     quantity: zod.coerce.number().int().min(1).max(500).default(1),
     personalization: zod.record(zod.string(), zod.string().max(2000)).default({}),
     customerName: zod
@@ -140,4 +156,14 @@ export const websiteOrderSchema = zod.object({
         .record(zod.string(), zod.string().max(500))
         .optional()
         .nullable(),
+}).transform(({ productId, quantity, personalization, items, ...rest }, context) => {
+    // И двата формата стават списък с продукти.
+    const list = items ?? (productId ? [{ productId, quantity, personalization }] : null);
+
+    if (!list) {
+        context.addIssue({ code: 'custom', message: 'Количката е празна.', path: ['items'] });
+        return zod.NEVER;
+    }
+
+    return { ...rest, items: list };
 });

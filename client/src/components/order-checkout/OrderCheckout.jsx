@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { submitWebsiteOrder } from '../../services/website-orders';
 import { getAttribution } from '../../utils/attribution';
 import './OrderCheckout.css';
-import { productParams, trackMeta } from '../../utils/meta-pixel';
+import { cartParams, trackMeta } from '../../utils/meta-pixel';
+import useCart from '../../contexts/useCart';
+import { useCatalogProducts } from '../../utils/use-catalog-products';
+import { cartCount, cartTotal, productsLabel, withCatalogData } from '../../utils/cart';
+import { formatMoney } from '../../utils/orders';
+import CartPersonalization from '../cart/CartPersonalization';
 
 const CONTACT_METHODS = [
     { value: 'CALL', label: 'Обаждане' },
@@ -88,64 +93,48 @@ function validate(form) {
     return errors;
 }
 
-function OrderSummary({ product, personalization }) {
-    const filled = personalization.filter(entry =>
-        entry.field.type === 'PHOTO' ? entry.files.length > 0 : entry.value.trim()
-    );
+function OrderSummary({ items, photos }) {
+    const count = cartCount(items);
 
     return (
         <aside className="oc-summary" aria-labelledby="oc-summary-title">
-            <h2 id="oc-summary-title" className="oc-summary-title">Вашата поръчка</h2>
-
-            <div className="oc-summary-product">
-                {product.image && <img src={product.image} alt="" />}
-                <div>
-                    <span className="oc-summary-name">{product.name}</span>
-                    {product.shortDescription && (
-                        <span className="oc-summary-short">{product.shortDescription}</span>
-                    )}
-
-                    {Number(product.price) > 0 && (
-                        <span className="oc-summary-price">Цена: {Number(product.price).toFixed(2).replace('.', ',')} €</span>
-                    )}
-                </div>
+            <div className="oc-summary-head">
+                <h2 id="oc-summary-title" className="oc-summary-title">Вашата поръчка</h2>
+                <span className="oc-summary-count">{productsLabel(count)}</span>
             </div>
 
-            {filled.length > 0 && (
-                <>
-                    <dl className="oc-summary-pz">
-                        {filled.map(({ field, value, files }) => (
-                            <div key={field.id}>
-                                <dt>{field.label}</dt>
-                                <dd>
-                                    {field.type === 'PHOTO' ? (
-                                        <span className="oc-photos">
-                                            {files.map((file, index) => (
-                                                <span className="oc-photo" key={`${file.name}-${index}`}>
-                                                    <Icon>
-                                                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                                                        <circle cx="9" cy="10" r="2" />
-                                                        <path d="M21 17l-5-5-9 8" />
-                                                    </Icon>
-                                                    <span>{file.name}</span>
-                                                </span>
-                                            ))}
-                                        </span>
-                                    ) : field.type === 'DATE' ? (
-                                        formatDate(value)
-                                    ) : (
-                                        value
-                                    )}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
+            <ul className="oc-summary-items">
+                {items.map(item => (
+                    <li className="oc-summary-product" key={item.key}>
+                        <span className="oc-summary-thumb">
+                            {item.image && <img src={item.image} alt="" />}
+                            {item.quantity > 1 && <span className="oc-summary-qty">{item.quantity}</span>}
+                        </span>
+                        <div>
+                            <span className="oc-summary-name">{item.name}</span>
+                            {item.unavailable && (
+                                <span className="oc-summary-unavailable">Вече не се предлага</span>
+                            )}
+                            <CartPersonalization item={item} photos={photos} compact />
+                            {item.price > 0 && (
+                                <span className="oc-summary-price">
+                                    {item.quantity > 1 && `${item.quantity} × ${formatMoney(item.price)} = `}
+                                    {formatMoney(item.price * item.quantity)}
+                                </span>
+                            )}
+                        </div>
+                    </li>
+                ))}
+            </ul>
 
-                    <Link to={`/products/${product.slug}`} className="oc-summary-edit">
-                        Промени персонализацията
-                    </Link>
-                </>
-            )}
+            <div className="oc-summary-total">
+                <span>Общо за продуктите</span>
+                <strong>{formatMoney(cartTotal(items))}</strong>
+            </div>
+
+            <Link to="/cart" className="oc-summary-edit">
+                Промени количката
+            </Link>
 
             <ul className="oc-summary-facts">
                 <li>
@@ -184,9 +173,9 @@ function Field({ id, label, optional, error, hint, children }) {
 }
 
 export default function OrderCheckout() {
-    const location = useLocation();
     const navigate = useNavigate();
-    const order = location.state;
+    const cart = useCart();
+    const { products } = useCatalogProducts();
 
     const [form, setForm] = useState(INITIAL_FORM);
     const [errors, setErrors] = useState({});
@@ -195,17 +184,23 @@ export default function OrderCheckout() {
 
     const minDeadline = useMemo(() => minDeadlineDate(), []);
 
-    if (!order?.product) {
+    if (!cart.isReady) {
+        return <main className="oc-page oc-loading" aria-busy="true" />;
+    }
+
+    if (cart.items.length === 0) {
         return (
             <main className="oc-page oc-empty">
-                <h1 className="oc-title">Няма избран продукт</h1>
-                <p className="oc-subtitle">Изберете продукт, за да направите поръчка.</p>
-                <Link to="/products" className="oc-btn">Към продуктите</Link>
+                <h1 className="oc-title">Количката е празна</h1>
+                <p className="oc-subtitle">Добавете продукт в количката, за да направите поръчка.</p>
+                <Link to="/products" className="oc-btn">Към подаръците</Link>
             </main>
         );
     }
 
-    const { product, personalization = [] } = order;
+    // Цените и имената са от каталога; сървърът така или иначе ги взима от базата.
+    const items = withCatalogData(cart.items, products);
+    const hasUnavailable = items.some(item => item.unavailable);
 
     const set = (name) => (event) => {
         const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -235,18 +230,25 @@ export default function OrderCheckout() {
             return;
         }
 
+        if (hasUnavailable) {
+            setSubmitError('Някой от продуктите вече не се предлага. Махнете го от количката и опитайте отново.');
+            return;
+        }
+
         setIsSending(true);
 
         try {
             const result = await submitWebsiteOrder(
                 {
-                    productId: product.id,
-                    quantity: 1,
-                    personalization: Object.fromEntries(
-                        personalization
-                            .filter(entry => entry.field.type !== 'PHOTO' && entry.value.trim())
-                            .map(entry => [entry.field.id, entry.value.trim()])
-                    ),
+                    items: items.map(item => ({
+                        productId: item.productId,
+                        quantity: item.quantity,
+                        personalization: Object.fromEntries(
+                            item.personalization
+                                .filter(entry => entry.type !== 'PHOTO')
+                                .map(entry => [entry.fieldId, entry.value])
+                        ),
+                    })),
                     customerName: form.customerName.trim(),
                     customerPhone: form.customerPhone.trim(),
                     customerEmail: form.customerEmail.trim(),
@@ -260,18 +262,21 @@ export default function OrderCheckout() {
                     website: form.website,
                     attribution: getAttribution(),
                 },
-                personalization.flatMap(entry =>
-                    entry.field.type === 'PHOTO'
-                        ? entry.files.map(file => ({ fieldId: entry.field.id, file }))
-                        : []
-                )
+                // Снимките на всеки продукт: photos_<номер на продукта>_<id на полето>.
+                items.flatMap((item, index) =>
+                    item.personalization.flatMap(entry =>
+                        (entry.photos ?? []).map(photo => ({
+                            name: `photos_${index}_${entry.fieldId}`,
+                            file: cart.photos.get(photo.id),
+                        }))
+                    )
+                ).filter(photo => photo.file)
             );
 
             trackMeta(
                 'Purchase',
                 {
-                    ...productParams(product),
-                    num_items: 1,
+                    ...cartParams(items),
                     order_id: `PS-${String(result.number).padStart(4, '0')}`,
                 },
                 `order-${result.id}`
@@ -282,9 +287,12 @@ export default function OrderCheckout() {
                 state: {
                     number: result.number,
                     contactMethod: form.contactMethod,
-                    productName: product.name,
+                    itemCount: cartCount(items),
+                    productName: items.length === 1 ? items[0].name : null,
                 },
             });
+
+            cart.clearCart();
         } catch (err) {
             setSubmitError(err.message);
             setIsSending(false);
@@ -293,9 +301,9 @@ export default function OrderCheckout() {
 
     return (
         <main className="oc-page">
-            <Link to={`/products/${product.slug}`} className="oc-back">
+            <Link to="/cart" className="oc-back">
                 <Icon><path d="M19 12H5M11 6l-6 6 6 6" /></Icon>
-                Обратно към продукта
+                Обратно към количката
             </Link>
 
             <div className="oc-head">
@@ -421,7 +429,7 @@ export default function OrderCheckout() {
                 </form>
 
                 <div className="oc-summary-wrap">
-                    <OrderSummary product={product} personalization={personalization} />
+                    <OrderSummary items={items} photos={cart.photos} />
                 </div>
             </div>
         </main>

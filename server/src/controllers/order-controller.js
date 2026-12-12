@@ -8,10 +8,10 @@ import metaCapiService from '../services/meta-capi-service.js';
 
 const orderController = Router();
 
-// Снимките от клиентите: до 10 файла по 10 MB.
+// Снимките от клиентите: до 40 файла по 10 MB (за цялата количка).
 const uploadPhotos = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 10 * 1024 * 1024, files: 10 },
+    limits: { fileSize: 10 * 1024 * 1024, files: 40 },
     fileFilter: (req, file, callback) => {
         if (file.mimetype.startsWith('image/')) {
             callback(null, true);

@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import SimilarProducts from './similar-products/SimilarProducts';
@@ -9,6 +9,8 @@ import HowItWorks from '../how-it-works/HowItWorks';
 import { getProductBySlug, getSimilarProducts } from '../../services/products';
 import './ProductDetails.css';
 import { productParams, trackMeta } from '../../utils/meta-pixel';
+import useCart from '../../contexts/useCart';
+import AddedToCartDialog from './added-to-cart/AddedToCartDialog';
 
 // Абзацът за ръчната изработка се показва като отделна бележка под описанието,
 // затова го махаме от самото описание, ако е написан там.
@@ -122,7 +124,7 @@ const FACTS = [
     },
 ];
 
-function OrderCta({ onOrder, product }) {
+function OrderCta({ onAdd, isAdding, error, product }) {
     // Броим в Meta колко хора избират да поръчат с лично съобщение.
     const trackContact = (channel) => {
         trackMeta('Contact', { ...productParams(product), content_category: channel });
@@ -130,11 +132,14 @@ function OrderCta({ onOrder, product }) {
 
     return (
         <div className="pd-cta-block">
-            <button type="button" className="pd-btn pd-btn-main" onClick={onOrder}>
-                Продължи към поръчката
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
+            {error && <p className="pd-cart-error" role="alert">{error}</p>}
+
+            <button type="button" className="pd-btn pd-btn-main" onClick={onAdd} disabled={isAdding}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8z" />
+                    <path d="M9 10V6.5a3 3 0 0 1 6 0V10" />
                 </svg>
+                {isAdding ? 'Добавяне…' : 'Добави в количката'}
             </button>
 
             <div className="pd-alt pd-alt--box">
@@ -172,11 +177,16 @@ function OrderCta({ onOrder, product }) {
 
 // Дясната колона: име, персонализация, бутон за поръчка и важните неща.
 function ProductOrderPanel({ product }) {
-    const navigate = useNavigate();
+    const { addItem } = useCart();
     const fields = product.fields ?? [];
     const [values, setValues] = useState({});
     const [files, setFiles] = useState({});
     const [errors, setErrors] = useState({});
+    // Нов ключ = празна форма след добавяне в количката.
+    const [formKey, setFormKey] = useState(0);
+    const [isAdding, setIsAdding] = useState(false);
+    const [cartError, setCartError] = useState('');
+    const [showAdded, setShowAdded] = useState(false);
 
     const clearError = (fieldId) => {
         setErrors(previous => {
@@ -187,7 +197,9 @@ function ProductOrderPanel({ product }) {
         });
     };
 
-    const handleOrder = () => {
+    const handleAdd = async () => {
+        setCartError('');
+
         const found = validatePersonalization(fields, values, files);
         setErrors(found);
 
@@ -200,26 +212,30 @@ function ProductOrderPanel({ product }) {
             return;
         }
 
-        trackMeta('InitiateCheckout', { ...productParams(product), num_items: 1 });
+        setIsAdding(true);
 
-        navigate('/order', {
-            state: {
-                product: {
-                    id: product.id,
-                    slug: product.slug,
-                    name: product.name,
-                    shortDescription: product.shortDescription,
-                    price: product.price,
-                    image: product.images?.[0]?.url ?? null,
-                },
-                personalization: fields.map(field => ({
-                    field,
-                    value: values[field.id] ?? '',
-                    files: files[field.id] ?? [],
-                })),
-            },
-        });
+        try {
+            const result = await addItem({ product, fields, values, files });
+
+            if (!result.ok) {
+                setCartError(result.message);
+                return;
+            }
+
+            trackMeta('AddToCart', productParams(product));
+
+            // Формата се изчиства – следващият продукт може да е с друг текст или снимка.
+            setValues({});
+            setFiles({});
+            setErrors({});
+            setFormKey(previous => previous + 1);
+            setShowAdded(true);
+        } finally {
+            setIsAdding(false);
+        }
     };
+
+    const cta = <OrderCta onAdd={handleAdd} isAdding={isAdding} error={cartError} product={product} />;
 
     return (
         <div className={`product-info ${fields.length === 0 ? 'is-compact' : ''}`}>
@@ -253,6 +269,7 @@ function ProductOrderPanel({ product }) {
                     <h2 id="pd-pz-title" className="pd-pz-title">Персонализирай подаръка</h2>
 
                     <PersonalizationForm
+                        key={formKey}
                         fields={fields}
                         values={values}
                         files={files}
@@ -267,11 +284,13 @@ function ProductOrderPanel({ product }) {
                         }}
                     />
 
-                    <OrderCta onOrder={handleOrder} product={product} />
+                    {cta}
                 </section>
             ) : (
-                <OrderCta onOrder={handleOrder} product={product} />
+                cta
             )}
+
+            {showAdded && <AddedToCartDialog product={product} onClose={() => setShowAdded(false)} />}
 
             <div className="pd-facts">
                 {FACTS.map(fact => (

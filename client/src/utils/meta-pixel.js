@@ -1,6 +1,7 @@
 // Meta (Facebook) пиксел – зарежда се само след „Приемам“.
 
 import { isInternalDevice } from './internal-device.js';
+import { cartCount, cartTotal } from './cart.js';
 
 const PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID;
 const CONSENT_KEY = 'puhen-svqt-cookie-consent';
@@ -71,6 +72,21 @@ export function productParams(product) {
         content_name: product.name,
         content_type: 'product',
         value: Number(product?.price) || 0,
+        currency: 'EUR',
+    };
+}
+// Всички продукти от количката – за InitiateCheckout и Purchase.
+export function cartParams(items) {
+    return {
+        content_ids: [...new Set(items.map(item => item.productId))],
+        contents: items.map(item => ({
+            id: item.productId,
+            quantity: item.quantity,
+            item_price: Number(item.price) || 0,
+        })),
+        content_type: 'product',
+        num_items: cartCount(items),
+        value: cartTotal(items),
         currency: 'EUR',
     };
 }

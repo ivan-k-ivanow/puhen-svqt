@@ -12,6 +12,14 @@ export default function OrderThankYou() {
     const { state } = useLocation();
     const contact = CONTACT_TEXT[state?.contactMethod] ?? 'Ще се свържем с вас';
 
+    // „за Купол …“ при един продукт, „за поръчаните 3 продукта“ при повече.
+    const itemCount = state?.itemCount ?? (state?.productName ? 1 : 0);
+    const about = itemCount === 1 && state?.productName
+        ? ` за ${state.productName}`
+        : itemCount > 1
+            ? ` за поръчаните ${itemCount} продукта`
+            : '';
+
     return (
         <main className="ty-page">
             <span className="ty-icon" aria-hidden="true">
@@ -29,7 +37,7 @@ export default function OrderThankYou() {
             )}
 
             <p className="ty-text">
-                {contact}, за да потвърдим детайлите{state?.productName ? ` за ${state.productName}` : ''}.
+                {contact}, за да потвърдим детайлите{about}.
                 Започваме изработката след вашето одобрение.
             </p>
 

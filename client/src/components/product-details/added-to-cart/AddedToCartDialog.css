@@ -1,0 +1,165 @@
+.added-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(60, 40, 34, 0.45);
+    animation: added-dialog-fade 0.15s ease-out;
+}
+
+.added-dialog {
+    width: 100%;
+    max-width: 440px;
+    max-height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px;
+    border-radius: 20px;
+    background: #fff;
+    color: #5c463e;
+    box-shadow: 0 24px 60px rgba(92, 70, 62, 0.25);
+}
+
+@keyframes added-dialog-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+.added-dialog-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.added-dialog-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #e7f1e4;
+    color: #4d7a45;
+}
+
+.added-dialog-title {
+    flex: 1;
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.added-dialog-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: -8px -8px -8px 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: #7a5c52;
+    cursor: pointer;
+}
+
+.added-dialog-close:hover {
+    background: #fcf0e8;
+}
+
+.added-dialog-product {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.added-dialog-product img {
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.added-dialog-product > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.added-dialog-name {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.added-dialog-price {
+    font-size: 0.95rem;
+    color: #7a5c52;
+    font-variant-numeric: tabular-nums;
+}
+
+.added-dialog-summary {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fdf8f5;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.added-dialog-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.added-dialog-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 20px;
+    border: 1px solid #8f6a5e;
+    border-radius: 12px;
+    background: #8f6a5e;
+    color: #fff;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.added-dialog-btn:hover {
+    background: #5c463e;
+    border-color: #5c463e;
+}
+
+.added-dialog-btn--light {
+    background: #fff;
+    color: #8f6a5e;
+}
+
+.added-dialog-btn--light:hover {
+    background: #fcf0e8;
+    color: #5c463e;
+    border-color: #8f6a5e;
+}
+
+.added-dialog-btn:focus-visible,
+.added-dialog-close:focus-visible {
+    outline: 3px solid #8f6a5e;
+    outline-offset: 2px;
+}
