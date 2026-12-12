@@ -71,6 +71,39 @@ export function updateOrderStatus(id, status, trackingNumber) {
     );
 }
 
+// ---------- Товарителница в Еконт ----------
+
+// { environment: 'demo' | 'production' }
+export function getEcontEnvironment() {
+    return request(`${BASE_URL}/econt-environment`, {}, 'Грешка при зареждането на настройките за Еконт.');
+}
+
+// Само цената – нищо не се създава. { price, currency, environment }
+export function calculateShipment(id, shipment) {
+    return request(
+        `${BASE_URL}/${id}/shipment/calculate`,
+        { method: 'POST', body: JSON.stringify(shipment) },
+        'Грешка при изчисляването на доставката.'
+    );
+}
+
+export function createShipment(id, shipment) {
+    return request(
+        `${BASE_URL}/${id}/shipment`,
+        { method: 'POST', body: JSON.stringify(shipment) },
+        'Грешка при създаването на товарителницата.'
+    );
+}
+
+// force – маха я само от сайта, когато в Еконт вече я няма.
+export function cancelShipment(id, { force = false } = {}) {
+    return request(
+        `${BASE_URL}/${id}/shipment${force ? '?force=1' : ''}`,
+        { method: 'DELETE' },
+        'Грешка при анулирането на товарителницата.'
+    );
+}
+
 export function updateOrderPaid(id, isPaid) {
     return request(
         `${BASE_URL}/${id}/paid`,

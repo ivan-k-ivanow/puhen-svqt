@@ -1,6 +1,7 @@
 import orderRepository from '../repositories/order-repository.js';
 import productRepository from '../repositories/product-repository.js';
 import orderPhotoService from './order-photo-service.js';
+import econtService, { EcontError } from './econt-service.js';
 import { randomUUID } from 'node:crypto';
 
 const STATUS_LABELS = {
@@ -8,6 +9,7 @@ const STATUS_LABELS = {
     CONFIRMED: 'Потвърдена',
     IN_PROGRESS: 'В изработка',
     READY: 'Готова',
+    LABEL_CREATED: 'Товарителница',
     SHIPPED: 'Изпратена',
     DELIVERED: 'Доставена',
     CANCELLED: 'Отказана',
@@ -107,7 +109,7 @@ async function withPhotoLinks(order) {
 function statusEntry(status, trackingNumber) {
     let message = `Статус: ${STATUS_LABELS[status]}`;
 
-    if (status === 'SHIPPED' && trackingNumber) {
+    if ((status === 'SHIPPED' || status === 'LABEL_CREATED') && trackingNumber) {
         message += ` · № ${trackingNumber}`;
     }
 
@@ -144,12 +146,31 @@ async function createOrder(data) {
     );
 }
 
+// „Товарителница“ е само за поръчка с товарителница в Еконт – създава се от прозореца в поръчката.
+function checkStatusChange(current, status) {
+    if (status === current.status) {
+        return;
+    }
+
+    if (status === 'LABEL_CREATED' && !current.econtShipment) {
+        throw new OrderValidationError('Създайте товарителница от поръчката – статусът се сменя сам.');
+    }
+
+    const earlier = ['NEW', 'CONFIRMED', 'IN_PROGRESS', 'READY'];
+
+    if (current.econtShipment && earlier.includes(status)) {
+        throw new OrderValidationError('Първо анулирайте товарителницата в Еконт.');
+    }
+}
+
 async function updateOrder(id, data) {
     const current = await orderRepository.getOrderById(id);
 
     if (!current) {
         return null;
     }
+
+    checkStatusChange(current, data.status);
 
     const items = prepareItems(data.items);
     const history = [{ message: 'Поръчката е редактирана' }];
@@ -186,6 +207,8 @@ async function updateOrderStatus(id, { status, trackingNumber }) {
     if (current.status === status) {
         return await withPhotoLinks(current);
     }
+
+    checkStatusChange(current, status);
 
     const data = { status };
 
@@ -413,6 +436,10 @@ async function createWebsiteOrder(data, files) {
         }
     });
 
+    const delivery = data.delivery
+        ? await resolveWebsiteDelivery(data.delivery)
+        : { deliveryAddress: `${data.city}, ${data.office}` };
+
     const folder = `orders/${new Date().toISOString().slice(0, 10)}-${randomUUID()}`;
     const uploadedPaths = [];
 
@@ -448,7 +475,7 @@ async function createWebsiteOrder(data, files) {
                 customerPhone: data.customerPhone,
                 customerEmail: data.customerEmail,
                 contactMethod: data.contactMethod,
-                deliveryAddress: `${data.city}, ${data.office}`,
+                ...delivery,
                 deadline: toDate(data.deadline),
                 notes: data.notes,
                 substitutionConsent: data.substitutionConsent,
@@ -470,6 +497,207 @@ async function createWebsiteOrder(data, files) {
 
         throw error;
     }
+}
+
+// ---------- Еконт: доставка и товарителници ----------
+
+export { EcontError };
+
+// Адресът като текст – за списъка с поръчки и за Meta (градът е преди първата запетая).
+function deliveryText(details) {
+    if (details.type === 'OFFICE') {
+        return `${details.city.name}, офис ${details.office.name} (${details.office.code})`;
+    }
+
+    const { quarter, street, num, other } = details.address;
+    return [details.city.name, quarter && `кв. ${quarter}`, `${street} ${num}`, other].filter(Boolean).join(', ');
+}
+
+// Градът и офисът се взимат от списъците на Еконт – по номерата, които идват от формата.
+async function resolveDelivery(delivery) {
+    const city = await econtService.getCity(delivery.cityId);
+
+    if (!city) {
+        throw new OrderValidationError('Изберете град от списъка.');
+    }
+
+    const details = {
+        type: delivery.type,
+        city: { id: city.id, name: city.name, postCode: city.postCode },
+    };
+
+    if (delivery.type === 'OFFICE') {
+        const office = await econtService.getOffice(delivery.officeCode);
+
+        if (!office || office.cityId !== city.id) {
+            throw new OrderValidationError('Изберете офис на Еконт от списъка.');
+        }
+
+        details.office = { code: office.code, name: office.name, address: office.address };
+    } else {
+        details.address = {
+            quarter: delivery.quarter || '',
+            street: delivery.street,
+            num: delivery.num,
+            other: delivery.other || '',
+        };
+    }
+
+    return details;
+}
+
+async function resolveWebsiteDelivery(delivery) {
+    const details = await resolveDelivery(delivery);
+    return { deliveryDetails: details, deliveryAddress: deliveryText(details) };
+}
+
+function shipmentMoney(value) {
+    return `${Number(value || 0).toFixed(2).replace('.', ',')} €`;
+}
+
+function orderNumberLabel(order) {
+    return `ПС-${String(order.number).padStart(4, '0')}`;
+}
+
+const SHIPMENT_STATUSES = ['CONFIRMED', 'IN_PROGRESS', 'READY'];
+
+async function shipmentOrder(id) {
+    const order = await orderRepository.getOrderById(id);
+
+    if (!order) {
+        return null;
+    }
+
+    if (order.econtShipment) {
+        throw new OrderValidationError(`Поръчката вече има товарителница № ${order.econtShipment.number}.`);
+    }
+
+    if (!SHIPMENT_STATUSES.includes(order.status)) {
+        throw new OrderValidationError('Товарителница се създава за потвърдена поръчка, която още не е изпратена.');
+    }
+
+    return order;
+}
+
+// Цената от Еконт – без да се създава товарителница.
+async function calculateShipment(id, options) {
+    const order = await shipmentOrder(id);
+
+    if (!order) {
+        return null;
+    }
+
+    const delivery = await resolveDelivery(options.delivery);
+    const result = await econtService.calculate({ ...options, delivery, orderNumber: orderNumberLabel(order) });
+
+    return { ...result, environment: econtService.environment() };
+}
+
+async function createShipment(id, options) {
+    const order = await shipmentOrder(id);
+
+    if (!order) {
+        return null;
+    }
+
+    const delivery = await resolveDelivery(options.delivery);
+    const label = await econtService.createLabel({ ...options, delivery, orderNumber: orderNumberLabel(order) });
+
+    const shipment = {
+        number: label.number,
+        environment: econtService.environment(),
+        price: label.price,
+        currency: label.currency,
+        cdAmount: options.cdAmount,
+        payer: options.payer,
+        size: options.size,
+        dimensions: options.dimensions ?? null,
+        weight: options.weight,
+        packCount: options.packCount,
+        description: options.description,
+        pdfURL: label.pdfURL,
+        createdAt: new Date().toISOString(),
+    };
+
+    const details = [
+        `Товарителница № ${label.number} е създадена в Еконт`,
+        `доставка ${shipmentMoney(label.price)}`,
+        options.cdAmount > 0 ? `наложен платеж ${shipmentMoney(options.cdAmount)}` : 'без наложен платеж',
+    ];
+
+    if (shipment.environment !== 'production') {
+        details.push('ТЕСТОВ сървър на Еконт');
+    }
+
+    try {
+        return await withPhotoLinks(await orderRepository.updateOrder(
+            id,
+            {
+                status: 'LABEL_CREATED',
+                courier: 'ECONT',
+                trackingNumber: label.number,
+                econtShipment: shipment,
+                deliveryDetails: delivery,
+                deliveryAddress: deliveryText(delivery),
+            },
+            [
+                { message: details.join(' · ') },
+                statusEntry('LABEL_CREATED', label.number),
+            ]
+        ));
+    } catch (error) {
+        // Товарителницата е създадена, но поръчката не се записа – махаме я от Еконт.
+        try {
+            await econtService.deleteLabel(label.number);
+        } catch (deleteError) {
+            console.error(`Econt label ${label.number} was created but could not be deleted:`, deleteError.message);
+        }
+
+        throw error;
+    }
+}
+
+// Анулиране: трие товарителницата в Еконт и връща поръчката в „Готова“.
+// force – само от сайта, когато в Еконт вече я няма (например изтрита от e-Econt).
+async function cancelShipment(id, { force = false } = {}) {
+    const order = await orderRepository.getOrderById(id);
+
+    if (!order) {
+        return null;
+    }
+
+    const shipment = order.econtShipment;
+
+    if (!shipment) {
+        throw new OrderValidationError('Поръчката няма товарителница.');
+    }
+
+    let removedFromEcont = true;
+
+    try {
+        await econtService.deleteLabel(shipment.number);
+    } catch (error) {
+        if (!force) {
+            throw error;
+        }
+
+        removedFromEcont = false;
+    }
+
+    const history = [{
+        message: removedFromEcont
+            ? `Товарителница № ${shipment.number} е анулирана в Еконт`
+            : `Товарителница № ${shipment.number} е махната от поръчката (в Еконт не беше изтрита)`,
+    }];
+
+    const data = { econtShipment: null, trackingNumber: null };
+
+    if (order.status === 'LABEL_CREATED') {
+        data.status = 'READY';
+        history.push(statusEntry('READY'));
+    }
+
+    return await withPhotoLinks(await orderRepository.updateOrder(id, data, history));
 }
 
 // Изтрива снимките на клиентите 30 дни след като поръчката е приключила.
@@ -521,4 +749,7 @@ export default {
     deleteOrder,
     createWebsiteOrder,
     cleanupOldOrderPhotos,
+    calculateShipment,
+    createShipment,
+    cancelShipment,
 };

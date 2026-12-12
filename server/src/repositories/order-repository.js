@@ -1,4 +1,19 @@
-import { prisma } from '../lib/prisma.js';
+import { prisma, Prisma } from '../lib/prisma.js';
+
+// В JSON колона null се записва като Prisma.DbNull (празна стойност в базата).
+const JSON_FIELDS = ['econtShipment', 'deliveryDetails'];
+
+function withJsonNulls(data) {
+    const result = { ...data };
+
+    for (const field of JSON_FIELDS) {
+        if (field in result && result[field] === null) {
+            result[field] = Prisma.DbNull;
+        }
+    }
+
+    return result;
+}
 
 const listInclude = {
     items: true,
@@ -91,7 +106,7 @@ async function updateOrder(id, { items, ...data }, historyEntries) {
     return await prisma.order.update({
         where: { id },
         data: {
-            ...data,
+            ...withJsonNulls(data),
             // Продуктите се заменят изцяло с новия списък.
             ...(items && {
                 items: {

@@ -6,9 +6,17 @@ export const STATUS_FLOW = [
     'CONFIRMED',
     'IN_PROGRESS',
     'READY',
+    'LABEL_CREATED',
     'SHIPPED',
     'DELIVERED',
 ];
+
+// Пътят на поръчката: „Товарителница“ е само при Еконт (създава се от поръчката).
+export function statusFlowFor(order) {
+    return order.courier === 'ECONT'
+        ? STATUS_FLOW
+        : STATUS_FLOW.filter(status => status !== 'LABEL_CREATED');
+}
 
 export const STATUSES = [...STATUS_FLOW, 'CANCELLED'];
 
@@ -20,6 +28,7 @@ export const STATUS_LABELS = {
     CONFIRMED: 'Потвърдена',
     IN_PROGRESS: 'В изработка',
     READY: 'Готова',
+    LABEL_CREATED: 'Товарителница',
     SHIPPED: 'Изпратена',
     DELIVERED: 'Доставена',
     CANCELLED: 'Отказана',
@@ -31,6 +40,7 @@ export const STATUS_TAB_LABELS = {
     CONFIRMED: 'Потвърдени',
     IN_PROGRESS: 'В изработка',
     READY: 'Готови',
+    LABEL_CREATED: 'С товарителница',
     SHIPPED: 'Изпратени',
     DELIVERED: 'Доставени',
     CANCELLED: 'Отказани',
@@ -41,6 +51,7 @@ export const NEXT_STEP_LABELS = {
     CONFIRMED: 'Потвърди поръчката',
     IN_PROGRESS: 'Започни изработката',
     READY: 'Маркирай като готова',
+    LABEL_CREATED: 'Създай товарителница',
     SHIPPED: 'Маркирай като изпратена',
     DELIVERED: 'Маркирай като доставена',
 };
@@ -67,7 +78,7 @@ export const PAYMENT_LABELS = {
 };
 
 export function statusClass(status) {
-    return `order-status order-status--${status.toLowerCase().replace('_', '-')}`;
+    return `order-status order-status--${status.toLowerCase().replaceAll('_', '-')}`;
 }
 
 export function formatOrderNumber(number) {

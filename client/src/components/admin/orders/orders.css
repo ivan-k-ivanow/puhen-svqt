@@ -171,6 +171,7 @@
 .order-status--confirmed { background: #efe7f6; color: #5f4380; }
 .order-status--in-progress { background: #fcefd9; color: #7d5210; }
 .order-status--ready { background: #e3f1e6; color: #2e6b40; }
+.order-status--label-created { background: #fdf3e1; color: #7a4f12; }
 .order-status--shipped { background: #e3f0f2; color: #265f6a; }
 .order-status--delivered { background: #eeeceb; color: #555; }
 .order-status--cancelled { background: #fbe9e9; color: #963131; }

@@ -27,7 +27,9 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* 6 стъпки, или 7 с „Товарителница“ при Еконт */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 
 .order-step {
@@ -315,8 +317,13 @@
   }
 
   .order-steps {
+    grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 18px;
+  }
+
+  .order-step:nth-child(7)::before {
+    display: none;
   }
 
   .order-step:nth-child(4)::before {
@@ -655,4 +662,16 @@
   .order-pz-thumb {
     height: 92px;
   }
+}
+
+/* Товарителница от тестовия сървър на Еконт */
+.order-test-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #e6eef8;
+    color: #2f5b8a;
+    font-size: 0.75rem;
+    vertical-align: 1px;
 }

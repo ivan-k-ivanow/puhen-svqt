@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { ZodError } from 'zod';
-import orderService, { OrderValidationError } from '../services/order-service.js';
+import orderService, { OrderValidationError, EcontError } from '../services/order-service.js';
 import { websiteOrderSchema } from '../schemas/order-schema.js';
 import { rateLimit } from '../middlewares/rate-limit-middleware.js';
 import metaCapiService from '../services/meta-capi-service.js';
@@ -73,6 +73,10 @@ orderController.post('/', limitOrders, handleUpload, async (req, res) => {
 
         if (error instanceof OrderValidationError) {
             return res.status(400).json({ message: error.message });
+        }
+
+        if (error instanceof EcontError) {
+            return res.status(503).json({ message: 'Не успяхме да проверим офиса на Еконт. Опитайте отново след малко.' });
         }
 
         console.error('Error creating website order:', error);

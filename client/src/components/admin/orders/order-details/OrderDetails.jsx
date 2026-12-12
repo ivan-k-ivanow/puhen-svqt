@@ -7,9 +7,10 @@ import {
     deleteOrder,
     archiveOrder,
     restoreOrder,
+    cancelShipment,
 } from '../../../../services/orders';
 import {
-    STATUS_FLOW,
+    statusFlowFor,
     STATUS_LABELS,
     NEXT_STEP_LABELS,
     CHANNEL_LABELS,
@@ -25,6 +26,7 @@ import {
     phoneToInternational,
     attributionLabel,
 } from '../../../../utils/orders';
+import ShipmentDialog from '../shipment-dialog/ShipmentDialog';
 import '../orders.css';
 import './OrderDetails.css';
 
@@ -135,6 +137,9 @@ export default function OrderDetails() {
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState('');
     const [trackingDraft, setTrackingDraft] = useState('');
+    const [showShipment, setShowShipment] = useState(false);
+    // Товарителница, създадена направо в e-Econt – номерът се въвежда ръчно.
+    const [manualTracking, setManualTracking] = useState(false);
 
     useEffect(() => {
         async function loadOrder() {
@@ -182,10 +187,19 @@ export default function OrderDetails() {
     }
 
     const isCancelled = order.status === 'CANCELLED';
-    const stepIndex = STATUS_FLOW.indexOf(order.status);
-    const nextStatus = !isCancelled ? STATUS_FLOW[stepIndex + 1] : undefined;
-    const previousStatus = !isCancelled && stepIndex > 0 ? STATUS_FLOW[stepIndex - 1] : undefined;
-    const needsTracking = nextStatus === 'SHIPPED' && order.courier !== 'PICKUP';
+    const flow = statusFlowFor(order);
+    const stepIndex = flow.indexOf(order.status);
+    const shipment = order.econtShipment;
+    const flowNext = !isCancelled ? flow[stepIndex + 1] : undefined;
+    // „Товарителница“ се пропуска, когато номерът се въвежда ръчно.
+    const nextStatus = flowNext === 'LABEL_CREATED' && manualTracking ? 'SHIPPED' : flowNext;
+    // От „Товарителница“ назад се връща само с „Анулирай товарителницата“.
+    const previousStatus = !isCancelled && stepIndex > 0 && order.status !== 'LABEL_CREATED'
+        ? flow[stepIndex - 1]
+        : undefined;
+    const needsTracking = nextStatus === 'SHIPPED' && order.courier !== 'PICKUP' && !order.trackingNumber;
+    const canCreateShipment = order.courier === 'ECONT' && !shipment && !order.archivedAt
+        && ['CONFIRMED', 'IN_PROGRESS', 'READY'].includes(order.status);
 
     // При възстановяване връщаме последния статус преди отказа.
     const statusBeforeCancel =
@@ -198,13 +212,51 @@ export default function OrderDetails() {
     const source = attributionLabel(order.attribution);
 
     const handleNext = () => {
+        if (nextStatus === 'LABEL_CREATED') {
+            setShowShipment(true);
+            return;
+        }
+
         run(() => updateOrderStatus(order.id, nextStatus, needsTracking ? trackingDraft.trim() : undefined));
     };
 
-    const handleCancel = () => {
-        if (window.confirm('Сигурни ли сте, че искате да откажете поръчката?')) {
-            run(() => updateOrderStatus(order.id, 'CANCELLED'));
+    // Трие товарителницата в Еконт. Ако там вече я няма (изтрита от e-Econt) – пита дали да я махне само от сайта.
+    const removeShipment = async () => {
+        try {
+            return await cancelShipment(order.id);
+        } catch (err) {
+            const removeHere = window.confirm(
+                `${err.message}\n\nАко вече сте я изтрили в e-Econt, мога да я махна само от поръчката. Да я махна ли?`
+            );
+
+            if (!removeHere) {
+                throw err;
+            }
+
+            return await cancelShipment(order.id, { force: true });
         }
+    };
+
+    const handleCancelShipment = () => {
+        if (window.confirm(`Товарителница № ${shipment.number} ще бъде изтрита в Еконт и поръчката ще се върне в „Готова“. Продължаване?`)) {
+            run(removeShipment);
+        }
+    };
+
+    const handleCancel = () => {
+        if (!window.confirm('Сигурни ли сте, че искате да откажете поръчката?')) {
+            return;
+        }
+
+        if (shipment && window.confirm(`Поръчката има товарителница № ${shipment.number}. Да я анулирам ли и в Еконт?`)) {
+            run(async () => {
+                await removeShipment();
+                return updateOrderStatus(order.id, 'CANCELLED');
+            });
+            return;
+        }
+
+        run(() => updateOrderStatus(order.id, 'CANCELLED'));
     };
 
     const isArchived = Boolean(order.archivedAt);
@@ -278,7 +330,7 @@ export default function OrderDetails() {
             {/* Път на поръчката и следваща стъпка */}
             <section className="orders-card order-progress">
                 <ol className={`order-steps ${isCancelled ? 'order-steps--cancelled' : ''}`}>
-                    {STATUS_FLOW.map((status, index) => {
+                    {flow.map((status, index) => {
                         const isDone = !isCancelled && index < stepIndex;
                         const isCurrent = !isCancelled && index === stepIndex;
 
@@ -323,6 +375,16 @@ export default function OrderDetails() {
                             >
                                 {NEXT_STEP_LABELS[nextStatus]}
                             </button>
+
+                            {flowNext === 'LABEL_CREATED' && (
+                                <button
+                                    type="button"
+                                    className="orders-text-btn"
+                                    onClick={() => setManualTracking(previous => !previous)}
+                                >
+                                    {manualTracking ? 'Създай товарителница от сайта' : 'Създадох я в e-Econt – въведи номера'}
+                                </button>
+                            )}
                         </div>
                     )}
 
@@ -478,13 +540,39 @@ export default function OrderDetails() {
                             <dd>{COURIER_LABELS[order.courier]}</dd>
                             {order.courier !== 'PICKUP' && (
                                 <>
-                                    <dt>Адрес</dt>
+                                    <dt>{order.deliveryDetails?.type === 'OFFICE' ? 'Офис' : 'Адрес'}</dt>
                                     <dd>{order.deliveryAddress || '—'}</dd>
                                     <dt>Товарителница</dt>
-                                    <dd>{order.trackingNumber ? `№ ${order.trackingNumber}` : 'Още не е изпратена'}</dd>
+                                    <dd>
+                                        {order.trackingNumber ? `№ ${order.trackingNumber}` : 'Още няма'}
+                                        {shipment?.environment === 'demo' && <span className="order-test-badge">тестова</span>}
+                                    </dd>
+                                    {shipment && (
+                                        <>
+                                            <dt>Доставка</dt>
+                                            <dd>
+                                                {formatMoney(shipment.price)}
+                                                {shipment.payer === 'SENDER' ? ' · плащам аз' : ' · плаща получателят'}
+                                            </dd>
+                                            <dt>Наложен платеж</dt>
+                                            <dd>{shipment.cdAmount > 0 ? formatMoney(shipment.cdAmount) : 'без'}</dd>
+                                        </>
+                                    )}
                                 </>
                             )}
                         </dl>
+
+                        {shipment && order.status === 'LABEL_CREATED' && (
+                            <button type="button" className="orders-text-btn orders-text-btn--danger" disabled={isSaving} onClick={handleCancelShipment}>
+                                Анулирай товарителницата
+                            </button>
+                        )}
+
+                        {canCreateShipment && order.status !== 'READY' && (
+                            <button type="button" className="orders-text-btn" disabled={isSaving} onClick={() => setShowShipment(true)}>
+                                Създай товарителница в Еконт
+                            </button>
+                        )}
                     </section>
 
                     <section className="orders-card order-box">
@@ -568,6 +656,18 @@ export default function OrderDetails() {
                     )}
                 </div>
             </div>
+
+            {showShipment && (
+                <ShipmentDialog
+                    order={order}
+                    onClose={() => setShowShipment(false)}
+                    onCreated={updated => {
+                        setOrder(updated);
+                        setTrackingDraft(updated.trackingNumber ?? '');
+                        setShowShipment(false);
+                    }}
+                />
+            )}
         </div>
     );
 }

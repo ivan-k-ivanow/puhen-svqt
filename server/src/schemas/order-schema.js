@@ -5,6 +5,7 @@ export const ORDER_STATUSES = [
     'CONFIRMED',
     'IN_PROGRESS',
     'READY',
+    'LABEL_CREATED',
     'SHIPPED',
     'DELIVERED',
     'CANCELLED',
@@ -96,6 +97,25 @@ export const updateOrderPaidSchema = zod.object({
     isPaid: zod.boolean(),
 });
 
+// Доставка до офис или адрес – градът и офисът са от списъците на Еконт.
+const optionalPart = (max) => zod.string().trim().max(max).optional().nullable().transform(value => value || '');
+
+export const econtDeliverySchema = zod.discriminatedUnion('type', [
+    zod.object({
+        type: zod.literal('OFFICE'),
+        cityId: zod.coerce.number().int().positive('Изберете град'),
+        officeCode: zod.string().trim().min(1, 'Изберете офис на Еконт').max(20),
+    }),
+    zod.object({
+        type: zod.literal('ADDRESS'),
+        cityId: zod.coerce.number().int().positive('Изберете град'),
+        quarter: optionalPart(100),
+        street: zod.string().trim().min(2, 'Въведете улица').max(150),
+        num: zod.string().trim().min(1, 'Въведете номер').max(20),
+        other: optionalPart(150),
+    }),
+], { error: () => 'Изберете доставка до офис или до адрес.' });
+
 // Поръчка от формата на сайта.
 export const CONTACT_METHODS = ['CALL', 'VIBER', 'MESSENGER'];
 
@@ -138,8 +158,11 @@ export const websiteOrderSchema = zod.object({
         .transform(value => (value ? value : null))
         .refine(value => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), 'Въведете валиден имейл'),
     contactMethod: zod.enum(CONTACT_METHODS),
-    city: zod.string().trim().min(2, 'Въведете град').max(80),
-    office: zod.string().trim().min(2, 'Въведете офис на Еконт').max(150),
+    // Доставка, избрана от списъците на Еконт.
+    delivery: econtDeliverySchema.optional(),
+    // Старият формат – град и офис като текст (докато в браузърите има стара версия на сайта).
+    city: zod.string().trim().max(80).optional(),
+    office: zod.string().trim().max(150).optional(),
     deadline: zod
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/, 'Невалидна дата')
@@ -165,5 +188,41 @@ export const websiteOrderSchema = zod.object({
         return zod.NEVER;
     }
 
+    if (!rest.delivery && ((rest.city ?? '').length < 2 || (rest.office ?? '').length < 2)) {
+        context.addIssue({ code: 'custom', message: 'Изберете град и офис на Еконт.', path: ['delivery'] });
+        return zod.NEVER;
+    }
+
     return { ...rest, items: list };
+});
+
+// ---------- Товарителница в Еконт (от админа) ----------
+
+export const SHIPMENT_SIZES = ['S60', 'S90', 'CUSTOM'];
+
+export const shipmentSchema = zod.object({
+    delivery: econtDeliverySchema,
+    receiverName: zod.string().trim().min(2, 'Въведете името на получателя').max(100),
+    receiverPhone: zod
+        .string()
+        .trim()
+        .max(30)
+        .refine(isBulgarianPhone, 'Въведете телефон с 10 цифри, напр. 0888 123 456'),
+    size: zod.enum(SHIPMENT_SIZES),
+    dimensions: zod
+        .object({
+            l: zod.coerce.number().positive('Въведете дължина').max(500),
+            w: zod.coerce.number().positive('Въведете ширина').max(500),
+            h: zod.coerce.number().positive('Въведете височина').max(500),
+        })
+        .optional()
+        .nullable(),
+    weight: zod.coerce.number().positive('Въведете тегло').max(1000),
+    packCount: zod.coerce.number().int().min(1).max(50).default(1),
+    cdAmount: zod.coerce.number().min(0, 'Наложеният платеж не може да е отрицателен').max(100000).default(0),
+    payer: zod.enum(['RECEIVER', 'SENDER']).default('RECEIVER'),
+    description: zod.string().trim().min(2, 'Въведете описание').max(150),
+}).refine(data => data.size !== 'CUSTOM' || data.dimensions, {
+    message: 'Въведете размерите на пратката.',
+    path: ['dimensions'],
 });

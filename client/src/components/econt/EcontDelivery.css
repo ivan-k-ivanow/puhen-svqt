@@ -1,0 +1,117 @@
+.ec-delivery {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* До офис / До адрес */
+.ec-types {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.ec-type {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 6px 12px;
+    border: 1px solid #e3cfc3;
+    border-radius: 12px;
+    background: #fff;
+    color: #5c463e;
+    font-size: 0.95rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.ec-type:hover {
+    border-color: #8f6a5e;
+}
+
+.ec-type input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ec-type.is-on {
+    border-color: #8f6a5e;
+    background: #8f6a5e;
+    color: #fff;
+}
+
+.ec-type:has(input:focus-visible) {
+    outline: 3px solid #8f6a5e;
+    outline-offset: 2px;
+}
+
+/* Улица и номер на един ред – номерът е тесен */
+.ec-street-row {
+    grid-template-columns: minmax(0, 1fr) 120px !important;
+}
+
+/* Поле с падащ списък */
+.ec-combo {
+    position: relative;
+}
+
+.ec-combo-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 30;
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid #f0e4db;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 14px 32px rgba(92, 70, 62, 0.16);
+}
+
+.ec-combo-option {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #5c463e;
+    cursor: pointer;
+}
+
+.ec-combo-option.is-active {
+    background: #fcf0e8;
+}
+
+.ec-option-main {
+    font-size: 0.95rem;
+}
+
+.ec-option-sub {
+    font-size: 0.8rem;
+    color: #7a5c52;
+}
+
+.ec-combo-note {
+    padding: 10px;
+    font-size: 0.875rem;
+    color: #7a5c52;
+}
+
+.ec-combo input:disabled {
+    background: #f7f1ed;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .ec-street-row {
+        grid-template-columns: minmax(0, 1fr) 96px !important;
+    }
+}

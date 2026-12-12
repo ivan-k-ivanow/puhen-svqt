@@ -103,6 +103,8 @@ enum OrderStatus {
   CONFIRMED
   IN_PROGRESS
   READY
+  // Създадена е товарителница в Еконт (от админа).
+  LABEL_CREATED
   SHIPPED
   DELIVERED
   CANCELLED
@@ -156,6 +158,11 @@ model Order {
   substitutionConsent Boolean   @default(false)
   privacyAcceptedAt   DateTime?
   attribution         Json?
+  // Доставка, избрана от списъците на Еконт:
+  // { type: OFFICE|ADDRESS, city: { id, name, postCode }, office?: { code, name, address }, address?: { quarter, street, num, other } }
+  deliveryDetails     Json?
+  // Товарителница, създадена от админа: { number, env, price, currency, cdAmount, createdAt, ... }
+  econtShipment       Json?
   photosDeletedAt     DateTime?
   // Архивирана (изтрита от таблицата) – остава в базата и може да се върне.
   archivedAt          DateTime?

@@ -405,7 +405,12 @@ export default function OrderForm({ order }) {
                                     onChange={event => setField('status', event.target.value)}
                                 >
                                     {STATUSES.map(status => (
-                                        <option key={status} value={status}>
+                                        <option
+                                            key={status}
+                                            value={status}
+                                            // „Товарителница“ се слага сама, когато се създаде товарителница от поръчката.
+                                            disabled={status === 'LABEL_CREATED' && order?.status !== 'LABEL_CREATED'}
+                                        >
                                             {STATUS_LABELS[status]}
                                         </option>
                                     ))}

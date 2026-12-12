@@ -9,6 +9,8 @@ import { useCatalogProducts } from '../../utils/use-catalog-products';
 import { cartCount, cartTotal, productsLabel, withCatalogData } from '../../utils/cart';
 import { formatMoney } from '../../utils/orders';
 import CartPersonalization from '../cart/CartPersonalization';
+import EcontDeliveryFields from '../econt/EcontDeliveryFields';
+import { DELIVERY_FIELDS, deliveryPayload, emptyDelivery, validateDelivery } from '../econt/econt-delivery';
 
 const CONTACT_METHODS = [
     { value: 'CALL', label: 'Обаждане' },
@@ -21,8 +23,7 @@ const INITIAL_FORM = {
     customerPhone: '',
     customerEmail: '',
     contactMethod: 'CALL',
-    city: '',
-    office: '',
+    delivery: emptyDelivery(),
     deadline: '',
     notes: '',
     substitutionConsent: true,
@@ -73,13 +74,7 @@ function validate(form) {
         errors.customerEmail = 'Въведете валиден имейл.';
     }
 
-    if (form.city.trim().length < 2) {
-        errors.city = 'Въведете град.';
-    }
-
-    if (form.office.trim().length < 2) {
-        errors.office = 'Въведете офис на Еконт.';
-    }
+    Object.assign(errors, validateDelivery(form.delivery));
 
     // Датата е по желание, но ако е избрана – поне 10 дни напред.
     if (form.deadline && form.deadline < minDeadlineDate()) {
@@ -158,6 +153,15 @@ function OrderSummary({ items, photos }) {
     );
 }
 
+const DELIVERY_CLASSES = {
+    row: 'oc-row',
+    field: 'oc-field',
+    label: '',
+    input: 'oc-input',
+    error: 'oc-error',
+    optional: 'oc-optional',
+};
+
 function Field({ id, label, optional, error, hint, children }) {
     return (
         <div className="oc-field">
@@ -208,6 +212,17 @@ export default function OrderCheckout() {
         setErrors(previous => ({ ...previous, [name]: undefined }));
     };
 
+    const setDelivery = (patch) => {
+        setForm(previous => ({ ...previous, delivery: { ...previous.delivery, ...patch } }));
+        setErrors(previous => {
+            const next = { ...previous };
+            // Смяна на града или начина на доставка изчиства и грешката за офиса.
+            Object.keys(patch).forEach(key => delete next[key]);
+            if ('type' in patch || 'city' in patch) DELIVERY_FIELDS.forEach(key => delete next[key]);
+            return next;
+        });
+    };
+
     const inputProps = (name) => ({
         id: `oc-${name}`,
         value: form[name],
@@ -253,8 +268,7 @@ export default function OrderCheckout() {
                     customerPhone: form.customerPhone.trim(),
                     customerEmail: form.customerEmail.trim(),
                     contactMethod: form.contactMethod,
-                    city: form.city.trim(),
-                    office: form.office.trim(),
+                    delivery: deliveryPayload(form.delivery),
                     deadline: form.deadline,
                     notes: form.notes.trim(),
                     substitutionConsent: form.substitutionConsent,
@@ -352,14 +366,14 @@ export default function OrderCheckout() {
                     <fieldset className="oc-group">
                         <legend><span className="oc-num">2</span>Доставка с Еконт</legend>
 
-                        <div className="oc-row">
-                            <Field id="oc-city" label="Град" error={errors.city}>
-                                <input className="oc-input" autoComplete="address-level2" placeholder="София" maxLength={80} {...inputProps('city')} />
-                            </Field>
-                            <Field id="oc-office" label="Офис на Еконт" error={errors.office}>
-                                <input className="oc-input" placeholder="напр. Еконт – Младост 1" maxLength={150} {...inputProps('office')} />
-                            </Field>
-                        </div>
+                        <EcontDeliveryFields
+                            idPrefix="oc"
+                            value={form.delivery}
+                            onChange={setDelivery}
+                            errors={errors}
+                            classes={DELIVERY_CLASSES}
+                        />
+                        <p className="oc-hint oc-delivery-note">Доставката се заплаща при получаване.</p>
 
                         <Field
                             id="oc-deadline"

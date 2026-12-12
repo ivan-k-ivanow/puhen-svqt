@@ -6,6 +6,7 @@ import { isAdmin } from '../middlewares/auth-middleware.js';
 import categoryController from '../controllers/category-controller.js';
 import adminOrdersController from '../controllers/admin-orders-controller.js';
 import orderController from '../controllers/order-controller.js';
+import econtController from '../controllers/econt-controller.js';
 
 const routes = Router();
 
@@ -13,6 +14,7 @@ const routes = Router();
 routes.use('/api/products', productController);
 routes.use('/api/auth', adminAuthController);
 routes.use('/api/orders', orderController);
+routes.use('/api/econt', econtController);
 
 // admin routes
 routes.use('/api/admin/products', isAdmin, adminProductsController);

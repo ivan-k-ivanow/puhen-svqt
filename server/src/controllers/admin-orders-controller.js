@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { ZodError } from 'zod';
-import orderService, { OrderNotArchivedError } from '../services/order-service.js';
+import orderService, { OrderNotArchivedError, OrderValidationError, EcontError } from '../services/order-service.js';
+import econtService from '../services/econt-service.js';
 import {
     createOrderSchema,
     updateOrderSchema,
     updateOrderStatusSchema,
     updateOrderPaidSchema,
+    shipmentSchema,
 } from '../schemas/order-schema.js';
 
 const adminOrdersController = Router();
@@ -16,6 +18,15 @@ function sendError(res, error, fallbackMessage) {
         return res.status(400).json({
             message: error.issues[0]?.message || 'Невалидни данни.',
         });
+    }
+
+    if (error instanceof OrderValidationError) {
+        return res.status(400).json({ message: error.message });
+    }
+
+    // Грешката от Еконт се показва както е – напр. „Невалиден телефон на получателя“.
+    if (error instanceof EcontError) {
+        return res.status(502).json({ message: `Еконт: ${error.message}`, econt: true });
     }
 
     console.error(fallbackMessage, error);
@@ -53,6 +64,11 @@ adminOrdersController.get('/production', async (req, res) => {
     } catch (error) {
         return sendError(res, error, 'Грешка при зареждането на изработката.');
     }
+});
+
+// Тестов или реален Еконт – за надписа в прозореца за товарителница.
+adminOrdersController.get('/econt-environment', (req, res) => {
+    return res.json({ environment: econtService.environment() });
 });
 
 adminOrdersController.get('/:id', async (req, res) => {
@@ -122,6 +138,54 @@ adminOrdersController.patch('/:id/paid', async (req, res) => {
         return res.json(order);
     } catch (error) {
         return sendError(res, error, 'Грешка при запазването на плащането.');
+    }
+});
+
+// ---------- Товарителница в Еконт ----------
+
+// Само цената – нищо не се създава.
+adminOrdersController.post('/:id/shipment/calculate', async (req, res) => {
+    try {
+        const options = shipmentSchema.parse(req.body);
+        const result = await orderService.calculateShipment(req.params.id, options);
+
+        if (!result) {
+            return res.status(404).json({ message: 'Поръчката не е намерена.' });
+        }
+
+        return res.json(result);
+    } catch (error) {
+        return sendError(res, error, 'Грешка при изчисляването на доставката.');
+    }
+});
+
+adminOrdersController.post('/:id/shipment', async (req, res) => {
+    try {
+        const options = shipmentSchema.parse(req.body);
+        const order = await orderService.createShipment(req.params.id, options);
+
+        if (!order) {
+            return res.status(404).json({ message: 'Поръчката не е намерена.' });
+        }
+
+        return res.status(201).json(order);
+    } catch (error) {
+        return sendError(res, error, 'Грешка при създаването на товарителницата.');
+    }
+});
+
+// ?force=1 – маха я само от сайта, когато в Еконт вече я няма.
+adminOrdersController.delete('/:id/shipment', async (req, res) => {
+    try {
+        const order = await orderService.cancelShipment(req.params.id, { force: req.query.force === '1' });
+
+        if (!order) {
+            return res.status(404).json({ message: 'Поръчката не е намерена.' });
+        }
+
+        return res.json(order);
+    } catch (error) {
+        return sendError(res, error, 'Грешка при анулирането на товарителницата.');
     }
 });
 
