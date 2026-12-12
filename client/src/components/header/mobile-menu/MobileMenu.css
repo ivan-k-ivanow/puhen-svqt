@@ -198,17 +198,28 @@
 
 .mobile-menu-social {
     display: flex;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    gap: 12px;
+    align-items: center;
+    gap: 8px;
     margin-top: 20px;
+}
+
+.mobile-menu-social a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
 }
 
 .mobile-menu-social img {
     display: block;
+    flex: none;
     width: 40px;
     height: 40px;
+    min-width: 40px;
+    max-width: none;
+    aspect-ratio: 1 / 1;
     object-fit: contain;
 }
 
