@@ -7,6 +7,7 @@ import {
     setProductVisibility,
 } from '../../../services/products';
 import { productCode } from '../../../utils/catalog';
+import FilterBar from '../filter-bar/FilterBar';
 import '../orders/orders.css';
 import './ProductTable.css';
 
@@ -17,11 +18,16 @@ const SORTS = [
     { value: 'price-desc', label: 'Цена – низходящо' },
 ];
 
-const SHOW = [
+const VISIBILITY = [
     { value: '', label: 'Всички' },
-    { value: 'visible', label: 'Видими в сайта' },
-    { value: 'hidden', label: 'Скрити' },
-    { value: 'personalized', label: 'С персонализация' },
+    { value: 'visible', label: 'Само видими' },
+    { value: 'hidden', label: 'Само скрити' },
+];
+
+const PERSONALIZATION = [
+    { value: '', label: 'Всички' },
+    { value: 'yes', label: 'С персонализация' },
+    { value: 'no', label: 'Без персонализация' },
 ];
 
 function money(value) {
@@ -30,6 +36,10 @@ function money(value) {
 
 function plural(count, one, many) {
     return `${count} ${count === 1 ? one : many}`;
+}
+
+function shownText(count) {
+    return `${count === 1 ? 'Показан' : 'Показани'} ${plural(count, 'продукт', 'продукта')}`;
 }
 
 function fieldCount(product) {
@@ -53,7 +63,8 @@ export default function ProductTable() {
     const [notice, setNotice] = useState('');
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('');
-    const [show, setShow] = useState('');
+    const [visibility, setVisibility] = useState('');
+    const [personalization, setPersonalization] = useState('');
     const [sort, setSort] = useState('position');
     const [confirmingId, setConfirmingId] = useState(null);
     const [busyId, setBusyId] = useState(null);
@@ -95,15 +106,21 @@ export default function ProductTable() {
         return [...byId.values()];
     }, [products]);
 
+    const tabs = [
+        { value: '', label: 'Всички', count: products.length },
+        ...categories.map(item => ({ value: item.id, label: item.name, count: item.count })),
+    ];
+
     const query = search.trim().toLowerCase();
 
     const visibleProducts = useMemo(() => {
         const list = products.filter(product => {
             if (category && !product.categories?.some(item => item.id === category)) return false;
             if (query && !`${product.name} ${productCode(product.code)}`.toLowerCase().includes(query)) return false;
-            if (show === 'visible' && !product.isActive) return false;
-            if (show === 'hidden' && product.isActive) return false;
-            if (show === 'personalized' && fieldCount(product) === 0) return false;
+            if (visibility === 'visible' && !product.isActive) return false;
+            if (visibility === 'hidden' && product.isActive) return false;
+            if (personalization === 'yes' && fieldCount(product) === 0) return false;
+            if (personalization === 'no' && fieldCount(product) > 0) return false;
             return true;
         });
 
@@ -112,10 +129,10 @@ export default function ProductTable() {
         if (sort === 'price-desc') return [...list].sort((a, b) => Number(b.price) - Number(a.price));
 
         return list;
-    }, [products, category, query, show, sort]);
+    }, [products, category, query, visibility, personalization, sort]);
 
     // Подреждаме само пълния списък – иначе не е ясно къде отива продуктът.
-    const canReorder = sort === 'position' && !category && !query && !show && !isSavingOrder;
+    const canReorder = sort === 'position' && !category && !query && !visibility && !personalization && !isSavingOrder;
 
     const hiddenCount = products.filter(product => !product.isActive).length;
     const personalizedCount = products.filter(product => fieldCount(product) > 0).length;
@@ -202,7 +219,7 @@ export default function ProductTable() {
     };
 
     const savedIndex = new Map(savedOrderIds.map((id, index) => [id, index]));
-    const isFiltering = Boolean(category || query || show);
+    const isFiltering = Boolean(category || query || visibility || personalization);
 
     return (
         <div className="orders-page product-admin">
@@ -225,79 +242,42 @@ export default function ProductTable() {
                 </div> */}
             </div>
 
-            {categories.length > 0 && (
-                <div className="pt-tabs" role="group" aria-label="Категория">
-                    <button
-                        type="button"
-                        className={`order-tab ${category === '' ? 'active' : ''}`}
-                        aria-pressed={category === ''}
-                        onClick={() => setCategory('')}
-                    >
-                        Всички
-                        <span className="order-tab-count">{products.length}</span>
-                    </button>
-
-                    {categories.map(item => (
-                        <button
-                            type="button"
-                            key={item.id}
-                            className={`order-tab ${category === item.id ? 'active' : ''}`}
-                            aria-pressed={category === item.id}
-                            onClick={() => setCategory(item.id)}
-                        >
-                            {item.name}
-                            <span className="order-tab-count">{item.count}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-
-            <div className="pt-filters">
-                <div className="pt-tabs-mobile">
-                    <label htmlFor="pt-category" className="visually-hidden">Категория</label>
-                    <select
-                        id="pt-category"
-                        className="orders-input"
-                        value={category}
-                        onChange={event => setCategory(event.target.value)}
-                    >
-                        <option value="">Всички категории ({products.length})</option>
-                        {categories.map(item => (
-                            <option key={item.id} value={item.id}>
-                                {item.name} ({item.count})
-                            </option>
-                        ))}
-                    </select>
-                </div>
-
-                <label htmlFor="pt-search" className="visually-hidden">Търсене</label>
-                <input
-                    id="pt-search"
-                    type="search"
-                    className="orders-input pt-search"
-                    placeholder="Търси по име или номер (PS-001)"
-                    value={search}
-                    onChange={event => setSearch(event.target.value)}
-                />
-
-                <div className="pt-filter">
-                    <label htmlFor="pt-show" className="orders-muted">Покажи</label>
-                    <select id="pt-show" className="orders-input" value={show} onChange={event => setShow(event.target.value)}>
-                        {SHOW.map(option => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="pt-filter">
-                    <label htmlFor="pt-sort" className="orders-muted">Подреди по</label>
-                    <select id="pt-sort" className="orders-input" value={sort} onChange={event => setSort(event.target.value)}>
-                        {SORTS.map(option => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                    </select>
-                </div>
-            </div>
+            <FilterBar
+                idPrefix="pt"
+                label="Филтри за продуктите"
+                tabs={categories.length > 0 ? tabs : []}
+                tab={category}
+                onTabChange={setCategory}
+                tabsLabel="Категория"
+                search={search}
+                onSearchChange={setSearch}
+                searchPlaceholder="Име или номер (PS-001)"
+                filters={[
+                    {
+                        key: 'visibility',
+                        label: 'В сайта',
+                        value: visibility,
+                        onChange: setVisibility,
+                        options: VISIBILITY,
+                    },
+                    {
+                        key: 'personalization',
+                        label: 'Персонализация',
+                        value: personalization,
+                        onChange: setPersonalization,
+                        options: PERSONALIZATION,
+                    },
+                ]}
+                sort={{
+                    label: 'Подреди по',
+                    value: sort,
+                    defaultValue: 'position',
+                    onChange: setSort,
+                    options: SORTS,
+                }}
+                resultText={isLoading || error ? '' : shownText(visibleProducts.length)}
+                showText={`Покажи ${plural(visibleProducts.length, 'продукт', 'продукта')}`}
+            />
 
             {hasOrderChanges && (
                 <div className="pt-savebar" role="status">

@@ -10,83 +10,6 @@
   margin-top: 4px;
 }
 
-/* Табове по статус */
-.order-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.order-tabs-mobile {
-  display: none;
-}
-
-.order-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 6px 0 14px;
-  border: 1px solid #8f6a5e;
-  border-radius: 25px;
-  background: #fcf0e8;
-  color: #5c463e;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.order-tab:hover {
-  background: #ebdacf;
-}
-
-.order-tab.active {
-  background: #8f6a5e;
-  color: #fff;
-}
-
-.order-tab-count {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: #fff;
-  color: #7a5c52;
-  font-size: 0.78rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.order-tab.active .order-tab-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-}
-
-/* Търсене и филтри */
-.order-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.order-search {
-  flex: 1 1 240px;
-}
-
-/* Етикет и падащо меню винаги заедно на един ред */
-.order-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.order-select {
-  width: auto;
-}
-
 /* Таблица */
 .order-qty {
   text-align: center;
@@ -212,42 +135,6 @@
   text-align: center;
   color: #7a5c52;
 }
-
-/* Падащо меню вместо табове – само на телефон */
-.order-tabs-mobile {
-  display: none;
-}
-
-@media (max-width: 640px) {
-  .order-tabs {
-    display: none;
-  }
-
-  .order-tabs-mobile {
-    display: block;
-    margin-bottom: -12px;
-  }
-
-  /* Търсенето на цял ред, куриер и подреждане един до друг */
-  .order-filters {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .order-search {
-    grid-column: 1 / -1;
-  }
-
-  .order-filters label:not(.visually-hidden) {
-    display: none;
-  }
-
-  .order-select {
-    width: 100%;
-  }
-}
-
 
 /* ---------- Таблет и телефон: всяка поръчка е отделна карта ---------- */
 @media (max-width: 900px) {

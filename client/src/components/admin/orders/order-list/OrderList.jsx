@@ -15,6 +15,7 @@ import {
     deadlineInfo,
     daysUntil,
 } from '../../../../utils/orders';
+import FilterBar from '../../filter-bar/FilterBar';
 import '../orders.css';
 import './OrderList.css';
 
@@ -60,6 +61,15 @@ function orderedAt(value) {
 function ordersCountText(count) {
     return `${count} ${count === 1 ? 'поръчка' : 'поръчки'}`;
 }
+
+function shownText(count) {
+    return `${count === 1 ? 'Показана' : 'Показани'} ${ordersCountText(count)}`;
+}
+
+const SORTS = [
+    { value: 'deadline', label: 'Краен срок' },
+    { value: 'newest', label: 'Най-нови' },
+];
 
 export default function OrderList() {
     const [orders, setOrders] = useState([]);
@@ -213,110 +223,58 @@ export default function OrderList() {
                 </div>
             </div>
 
-            <div className="order-tabs" role="group" aria-label="Статус">
-                {tabs.map(item => (
-                    <button
-                        type="button"
-                        key={item.value}
-                        className={`order-tab ${tab === item.value ? 'active' : ''}`}
-                        aria-pressed={tab === item.value}
-                        onClick={() => setTab(item.value)}
-                    >
-                        <span>{item.label}</span>
-                        <span className="order-tab-count">{item.count}</span>
-                    </button>
-                ))}
-            </div>
-
-            <div className="order-tabs-mobile">
-                <label htmlFor="order-tab-select" className="visually-hidden">
-                    Покажи поръчки
-                </label>
-                <select
-                    id="order-tab-select"
-                    className="orders-input"
-                    value={tab}
-                    onChange={event => setTab(event.target.value)}
-                >
-                    {tabs.map(item => (
-                        <option key={item.value} value={item.value}>
-                            {item.label} ({item.count})
-                        </option>
-                    ))}
-                </select>
-            </div>
-
-            <div className="order-filters">
-                <label htmlFor="order-search" className="visually-hidden">
-                    Търсене
-                </label>
-                <input
-                    id="order-search"
-                    type="search"
-                    className="orders-input order-search"
-                    placeholder="Търси по име, телефон или номер"
-                    value={search}
-                    onChange={event => setSearch(event.target.value)}
-                />
-
-                <div className="order-filter">
-                    <label htmlFor="order-month" className="orders-muted">Месец</label>
-                    <select
-                        id="order-month"
-                        className="orders-input order-select"
-                        value={month}
-                        onChange={event => handleMonthChange(event.target.value)}
-                    >
-                        <option value="">Всички месеци</option>
-                        {monthOptions.map(key => (
-                            <option key={key} value={key}>{monthLabel(key)}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="order-filter">
-                    <label htmlFor="order-channel" className="orders-muted">Откъде</label>
-                    <select
-                        id="order-channel"
-                        className="orders-input order-select"
-                        value={channel}
-                        onChange={event => setChannel(event.target.value)}
-                    >
-                        <option value="">Отвсякъде</option>
-                        {Object.entries(CHANNEL_LABELS).map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="order-filter">
-                    <label htmlFor="order-courier" className="orders-muted">Куриер</label>
-                    <select
-                        id="order-courier"
-                        className="orders-input order-select"
-                        value={courier}
-                        onChange={event => setCourier(event.target.value)}
-                    >
-                        <option value="">Всички</option>
-                        {Object.entries(COURIER_LABELS).map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="order-filter">
-                    <label htmlFor="order-sort" className="orders-muted">Подреди по</label>
-                    <select
-                        id="order-sort"
-                        className="orders-input order-select"
-                        value={sort}
-                        onChange={event => setSort(event.target.value)}
-                    >
-                        <option value="deadline">Краен срок</option>
-                        <option value="newest">Най-нови</option>
-                    </select>
-                </div>
-            </div>
+            <FilterBar
+                idPrefix="order"
+                label="Филтри за поръчките"
+                tabs={tabs}
+                tab={tab}
+                onTabChange={setTab}
+                tabsLabel="Статус"
+                search={search}
+                onSearchChange={setSearch}
+                searchPlaceholder="Име, телефон или номер"
+                filters={[
+                    {
+                        key: 'month',
+                        label: 'Месец',
+                        value: month,
+                        onChange: handleMonthChange,
+                        options: [
+                            { value: '', label: 'Всички' },
+                            ...monthOptions.map(key => ({ value: key, label: monthLabel(key) })),
+                        ],
+                    },
+                    {
+                        key: 'channel',
+                        label: 'Откъде',
+                        value: channel,
+                        onChange: setChannel,
+                        options: [
+                            { value: '', label: 'Отвсякъде' },
+                            ...Object.entries(CHANNEL_LABELS).map(([value, label]) => ({ value, label })),
+                        ],
+                    },
+                    {
+                        key: 'courier',
+                        label: 'Куриер',
+                        value: courier,
+                        onChange: setCourier,
+                        options: [
+                            { value: '', label: 'Всички' },
+                            ...Object.entries(COURIER_LABELS).map(([value, label]) => ({ value, label })),
+                        ],
+                    },
+                ]}
+                sort={{
+                    label: 'Подреди по',
+                    value: sort,
+                    defaultValue: 'deadline',
+                    onChange: setSort,
+                    options: SORTS,
+                }}
+                resultText={isLoading ? '' : shownText(visibleOrders.length)}
+                showText={`Покажи ${ordersCountText(visibleOrders.length)}`}
+            />
 
             {error && <p className="orders-message orders-message--error">{error}</p>}
 

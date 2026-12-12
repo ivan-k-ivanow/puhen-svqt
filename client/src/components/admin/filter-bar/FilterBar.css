@@ -1,0 +1,368 @@
+/* Табове, търсене и филтри в админа – еднакви за поръчки и продукти */
+.af {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Табове */
+.af-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.af-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 6px 0 14px;
+  border: 1px solid #8f6a5e;
+  border-radius: 25px;
+  background: #fcf0e8;
+  color: #5c463e;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.af-tab:hover {
+  background: #ebdacf;
+}
+
+.af-tab.is-on {
+  background: #8f6a5e;
+  color: #fff;
+}
+
+.af-tab-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #fff;
+  color: #7a5c52;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.af-tab.is-on .af-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* Лентата: търсене, филтри и подреждане на един ред */
+.af-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) repeat(var(--af-cols, 3), minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* На компютър полетата от панела са направо в лентата */
+.af-more {
+  display: contents;
+}
+
+.af-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.af-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #7a5c52;
+}
+
+.af-field--sort {
+  padding-left: 12px;
+  border-left: 1px solid #f0e4db;
+}
+
+.af .orders-input {
+  height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-color: #8f6a5e55;
+}
+
+.af .orders-input::placeholder {
+  color: #9c8379;
+}
+
+.af-search {
+  position: relative;
+  display: block;
+}
+
+.af-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #a88d82;
+  pointer-events: none;
+}
+
+.af-search .orders-input {
+  padding-left: 38px;
+}
+
+.af-select {
+  position: relative;
+  display: block;
+}
+
+.af-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.af-select svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8f6a5e;
+  pointer-events: none;
+}
+
+/* Избран филтър – личи веднага */
+.af-select select.is-set {
+  border-color: #8f6a5e;
+  background: #fdf6f2;
+  font-weight: 600;
+}
+
+.af-result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: -4px;
+  font-size: 0.85rem;
+  color: #7a5c52;
+}
+
+.af-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8f6a5e;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.af-link:hover {
+  color: #5c463e;
+}
+
+/* Само на телефон */
+.af-toggle,
+.af-more-foot,
+.af-chips {
+  display: none;
+}
+
+/* Таблет: търсенето на цял ред, филтрите под него */
+@media (max-width: 1000px) {
+  .af-bar {
+    grid-template-columns: repeat(var(--af-cols, 3), minmax(0, 1fr));
+  }
+
+  .af-field--search {
+    grid-column: 1 / -1;
+  }
+
+  .af-field--sort {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Телефон: табовете се превъртат, филтрите са скрити зад бутона „Филтри“ */
+@media (max-width: 640px) {
+  .af {
+    gap: 12px;
+  }
+
+  .af-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 2px 16px 4px;
+    scrollbar-width: none;
+  }
+
+  .af-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .af-tab {
+    height: 40px;
+  }
+
+  .af-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .af-field--search {
+    flex: 1 1 0;
+  }
+
+  .af-field--search .af-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .af-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid #8f6a5e55;
+    border-radius: 10px;
+    background: #fff;
+    color: #5c463e;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .af-toggle svg {
+    color: #8f6a5e;
+  }
+
+  .af-toggle.is-on {
+    border-color: #8f6a5e;
+    background: #8f6a5e;
+    color: #fff;
+  }
+
+  .af-toggle.is-on svg {
+    color: #fff;
+  }
+
+  .af-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #c4704f;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .af-toggle.is-on .af-badge {
+    background: #fff;
+    color: #8f6a5e;
+  }
+
+  .af-more {
+    display: none;
+  }
+
+  .af-more.is-open {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Подреждането на цял ред, ако е само на реда си */
+  .af-more > .af-field--sort:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .af-more-foot {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f0e4db;
+  }
+
+  .af-done {
+    height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    background: #8f6a5e;
+    color: #fff;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .af-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .af-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 10px 0 14px;
+    border: 1px solid #8f6a5e;
+    border-radius: 999px;
+    background: #fdf6f2;
+    color: #5c463e;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .af-chip svg {
+    color: #8f6a5e;
+  }
+
+  .af-chips .af-link,
+  .af-more-foot .af-link {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .af-result {
+    display: none;
+  }
+}

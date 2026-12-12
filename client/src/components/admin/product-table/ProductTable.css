@@ -34,86 +34,6 @@
   background: #fcf0e8;
 }
 
-/* Табовете по категория са същите като статусите при поръчките */
-.pt-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pt-tabs .order-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 6px 0 14px;
-  border: 1px solid #8f6a5e;
-  border-radius: 25px;
-  background: #fcf0e8;
-  color: #5c463e;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.pt-tabs .order-tab:hover {
-  background: #ebdacf;
-}
-
-.pt-tabs .order-tab.active {
-  background: #8f6a5e;
-  color: #fff;
-}
-
-.pt-tabs .order-tab-count {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: #fff;
-  color: #7a5c52;
-  font-size: 0.78rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.pt-tabs .order-tab.active .order-tab-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-}
-
-.pt-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.pt-tabs-mobile {
-  display: none;
-}
-
-.pt-search {
-  flex: 1 1 320px;
-  width: auto;
-}
-
-.pt-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pt-filter label {
-  white-space: nowrap;
-}
-
-.pt-filter .orders-input {
-  width: auto;
-}
-
 /* Лента за запазване на реда – остава видима при скролиране */
 .pt-savebar {
   position: sticky;
@@ -522,42 +442,6 @@
 
 /* Телефон: карти вместо таблица */
 @media (max-width: 760px) {
-  .pt-tabs {
-    display: none;
-  }
-
-  .pt-tabs-mobile {
-    display: block;
-    flex: 1 1 100%;
-  }
-
-  .pt-filters {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .pt-tabs-mobile,
-  .pt-search {
-    grid-column: 1 / -1;
-  }
-
-  .pt-search {
-    width: 100%;
-  }
-
-  .pt-filter label {
-    display: none;
-  }
-
-  .pt-filter .orders-input {
-    width: 100%;
-  }
-
-  .pt-filter {
-    display: block;
-  }
-
   .pt-top-actions .pt-ghost-btn {
     display: none;
   }
