@@ -28,13 +28,13 @@
 
 .product-card-tag {
     position: absolute;
-    top: 10px;
+    bottom: 10px;
     left: 10px;
     padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.844);
     color: #5c463e;
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.3;
 }
 
