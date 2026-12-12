@@ -9,11 +9,8 @@ export default function Footer() {
                     {/* <!-- About --> */}
                     <div className="footer-about">
                         <a href="/" className="footer-logo">
-                            <img src="/images/logo.png" alt="Пухен Свят лого"/>
+                            <img src="/images/logo-puhen-svyat.png" alt="Пухен Свят лого"/>
                         </a>
-                        <p>
-                            Ръчно, с обич, за специални моменти.
-                        </p>
                     </div>
 
                     {/* <!-- Contact --> */}
