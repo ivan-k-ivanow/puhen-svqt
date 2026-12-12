@@ -170,7 +170,7 @@ export default function AdminHeader() {
             <header className="admin-header" ref={headerRef}>
                 <div className="ah-bar">
                     <Link to={isAdmin ? '/admin/orders' : '/admin/login'} className="ah-brand">
-                        <img src="/images/logo.png" alt="Пухен Свят" />
+                        <img src="/images/logo-puhen-svyat.png" alt="Пухен Свят" />
                         <span className="ah-tag">Админ</span>
                     </Link>
 
