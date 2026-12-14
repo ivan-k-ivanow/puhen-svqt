@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { getOrders, updateOrderStatus } from '../../../../services/orders';
 import {
     STATUSES,
@@ -75,7 +75,12 @@ export default function OrderList() {
     const [orders, setOrders] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
-    const [tab, setTab] = useState('active');
+    // От таблото: /admin/orders?status=NEW отваря направо таба „Нови“.
+    const [searchParams] = useSearchParams();
+    const [tab, setTab] = useState(() => {
+        const status = searchParams.get('status');
+        return STATUSES.includes(status) ? status : 'active';
+    });
     const [search, setSearch] = useState('');
     const [courier, setCourier] = useState('');
     const [month, setMonth] = useState('');

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { getProductionOrders } from '../../../services/orders';
 import { formatDate, daysUntil } from '../../../utils/orders';
 import '../orders/orders.css';
@@ -140,6 +141,7 @@ export default function Production() {
         <div className="orders-page production-page">
             <div className="pr-top">
                 <div>
+                    <Link to="/admin/dashboard" className="orders-back">← Табло</Link>
                     <h2>Изработка</h2>
                     {!isLoading && !error && (
                         <p className="orders-muted">

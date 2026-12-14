@@ -53,7 +53,7 @@ export default function CreateCategoryForm() {
                         <button
                             type="button"
                             className="admin-nav-btn"
-                            onClick={() => navigate("/admin/dashboard")}
+                            onClick={() => navigate("/admin/products")}
                         >
                             Отказ
                         </button>

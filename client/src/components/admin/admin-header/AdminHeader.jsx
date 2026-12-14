@@ -4,11 +4,11 @@ import useAuth from '../../../contexts/useAuth';
 import { getOrderCounts } from '../../../services/orders';
 import './AdminHeader.css';
 
+// „Изработка“ се отваря от таблото, затова там е маркирано „Табло“.
 const SECTIONS = [
+    { key: 'dashboard', label: 'Табло', to: '/admin/dashboard', match: ['/admin/dashboard', '/admin/production'] },
     { key: 'orders', label: 'Поръчки', to: '/admin/orders', match: ['/admin/orders'] },
-    { key: 'products', label: 'Продукти', to: '/admin/dashboard', match: ['/admin/dashboard', '/admin/products'] },
-    { key: 'production', label: 'Изработка', to: '/admin/production', match: ['/admin/production'] },
-    // { key: 'categories', label: 'Категории', to: '/admin/categories/create', match: ['/admin/categories'] },
+    { key: 'products', label: 'Продукти', to: '/admin/products', match: ['/admin/products', '/admin/categories'] },
 ];
 
 const CREATE = [
@@ -31,10 +31,10 @@ function Icon({ name, size = 18 }) {
     };
 
     switch (name) {
+        case 'dashboard':
+            return <svg {...props}><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>;
         case 'orders':
             return <svg {...props}><path d="M6 3h12l2 5H4z" /><path d="M4 8h16v11a2 2 0 01-2 2H6a2 2 0 01-2-2z" /><path d="M9 12h6" /></svg>;
-        case 'production':
-            return <svg {...props}><path d="M4 20l6-6" /><path d="M14.5 4.5l5 5-7 7-5-5z" /><path d="M13 8l3 3" /></svg>;
         case 'products':
             return <svg {...props}><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 13h18" /><path d="M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z" /></svg>;
         case 'categories':
@@ -169,7 +169,7 @@ export default function AdminHeader() {
         <>
             <header className="admin-header" ref={headerRef}>
                 <div className="ah-bar">
-                    <Link to={isAdmin ? '/admin/orders' : '/admin/login'} className="ah-brand">
+                    <Link to={isAdmin ? '/admin/dashboard' : '/admin/login'} className="ah-brand">
                         <img src="/images/logo-puhen-svyat.png" alt="Пухен Свят" />
                         <span className="ah-tag">Админ</span>
                     </Link>

@@ -7,6 +7,7 @@ import categoryController from '../controllers/category-controller.js';
 import adminOrdersController from '../controllers/admin-orders-controller.js';
 import orderController from '../controllers/order-controller.js';
 import econtController from '../controllers/econt-controller.js';
+import adminDashboardController from '../controllers/admin-dashboard-controller.js';
 
 const routes = Router();
 
@@ -20,6 +21,7 @@ routes.use('/api/econt', econtController);
 routes.use('/api/admin/products', isAdmin, adminProductsController);
 routes.use('/api/admin/categories', isAdmin, categoryController);
 routes.use('/api/admin/orders', isAdmin, adminOrdersController);
+routes.use('/api/admin/dashboard', isAdmin, adminDashboardController);
 
 
 export default routes;

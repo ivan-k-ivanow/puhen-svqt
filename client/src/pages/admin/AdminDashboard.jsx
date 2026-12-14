@@ -1,13 +1,11 @@
 import AdminHeader from "../../components/admin/admin-header/AdminHeader";
-import ProductTable from "../../components/admin/product-table/ProductTable";
+import Dashboard from "../../components/admin/dashboard/Dashboard";
 
 export default function AdminDashboard() {
     return (
-        <>
-            <div className="admin-page">
-                <AdminHeader />
-                <ProductTable />
-            </div>
-        </>
+        <div className="admin-page">
+            <AdminHeader />
+            <Dashboard />
+        </div>
     );
 }

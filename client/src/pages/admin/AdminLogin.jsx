@@ -8,10 +8,10 @@ export default function AdminLogin() {
     const location = useLocation();
 
     // Влезлият админ не вижда формата: връщаме го там, където е искал
-    // да отиде преди входа, иначе в поръчките.
+    // да отиде преди входа, иначе в таблото.
     if (!isLoading && user?.role === 'ADMIN') {
         const from = location.state?.from;
-        const target = from?.startsWith('/admin') && !from.startsWith('/admin/login') ? from : '/admin/orders';
+        const target = from?.startsWith('/admin') && !from.startsWith('/admin/login') ? from : '/admin/dashboard';
 
         return <Navigate to={target} replace />;
     }
