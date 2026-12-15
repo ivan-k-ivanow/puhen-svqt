@@ -322,11 +322,25 @@ function normalizePhone(phone) {
     return digits.startsWith('+359') ? `0${digits.slice(4)}` : digits;
 }
 
-// options: { delivery, receiverName, receiverPhone, size, dimensions, weight, packCount, cdAmount, payer, description, orderNumber }
+// options: { delivery, receiverName, receiverPhone, size, dimensions, weight, packCount, cdAmount, payer, smsNotification, description, orderNumber }
 // delivery: { type: OFFICE, city, office } | { type: ADDRESS, city, address }
 async function buildLabel(options) {
     const sender = await getSender();
     const { delivery } = options;
+    const cod = options.cdAmount > 0;
+
+    // Допълнителни услуги: SMS до получателя и наложен платеж.
+    const services = {
+        ...(options.smsNotification ? { smsNotification: true } : {}),
+        ...(cod
+            ? {
+                cdAmount: options.cdAmount,
+                cdType: 'get',
+                cdCurrency: CURRENCY,
+                ...(options.cdAgreement ? { cdPayOptionsTemplate: options.cdAgreement } : {}),
+            }
+            : {}),
+    };
 
     const receiverPlace = delivery.type === 'OFFICE'
         ? { receiverOfficeCode: delivery.office.code }
@@ -357,16 +371,11 @@ async function buildLabel(options) {
         ...SIZE_FIELDS[options.size](options.dimensions),
         shipmentDescription: options.description,
         ...(options.orderNumber ? { orderNumber: options.orderNumber } : {}),
+        ...(Object.keys(services).length > 0 ? { services } : {}),
         // Наложен платеж „Онлайн продажби без касов апарат“: Еконт издава касовия бон от наше име
         // по електронния опис (описание, брой, цена) и изплаща по избраното споразумение.
-        ...(options.cdAmount > 0
+        ...(cod
             ? {
-                services: {
-                    cdAmount: options.cdAmount,
-                    cdType: 'get',
-                    cdCurrency: CURRENCY,
-                    ...(options.cdAgreement ? { cdPayOptionsTemplate: options.cdAgreement } : {}),
-                },
                 packingListType: 'digital',
                 packingList: options.items.map(item => ({
                     inventoryNum: item.inventoryNum,

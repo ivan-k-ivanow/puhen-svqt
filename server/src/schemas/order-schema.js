@@ -233,6 +233,8 @@ export const shipmentSchema = zod.object({
         .default([]),
     cdAgreement: zod.string().trim().max(40).optional().nullable(),
     payer: zod.enum(['RECEIVER', 'SENDER']).default('RECEIVER'),
+    // SMS известие от Еконт до получателя (платена услуга – влиза в цената на доставката).
+    smsNotification: zod.boolean().default(true),
     description: zod.string().trim().min(2, 'Въведете описание').max(150),
 }).refine(data => data.size !== 'CUSTOM' || data.dimensions, {
     message: 'Въведете размерите на пратката.',

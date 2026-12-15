@@ -84,6 +84,7 @@ function initialForm(order) {
         )),
         cdAgreement: '',
         payer: 'RECEIVER',
+        smsNotification: true,
         description: order.items.map(item => item.name).join(', ').slice(0, 150),
     };
 }
@@ -186,6 +187,7 @@ function payload(form) {
             : [],
         cdAgreement: form.cod ? form.cdAgreement || null : null,
         payer: form.payer,
+        smsNotification: form.smsNotification,
         description: form.description.trim(),
     };
 }
@@ -368,6 +370,15 @@ export default function ShipmentDialog({ order, onClose, onCreated }) {
                                     onChange={event => set('receiverPhone', event.target.value)} />
                                 {errorText('receiverPhone')}
                             </div>
+                        </div>
+
+                        <div className="sd-field">
+                            <label className="sd-check">
+                                <input type="checkbox" checked={form.smsNotification} aria-describedby="sd-sms-hint"
+                                    onChange={event => set('smsNotification', event.target.checked)} />
+                                <span>SMS известие до получателя</span>
+                            </label>
+                            <p id="sd-sms-hint" className="sd-hint">Еконт известява получателя със SMS за пратката. Таксата за услугата е включена в цената на доставката.</p>
                         </div>
 
                         {legacyAddress && (
