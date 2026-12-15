@@ -207,3 +207,43 @@ model OrderHistory {
 
   @@map("order_history")
 }
+
+// Hero на началната страница: общият текст (един ред) и снимките, които се сменят.
+enum HeroPosition {
+  TOP
+  CENTER
+  BOTTOM
+}
+
+enum HeroShade {
+  NORMAL
+  STRONG
+}
+
+model HeroSettings {
+  id        Int      @id @default(1)
+  title     String
+  script    String   @default("")
+  lead      String   @default("")
+  button    String
+  updatedAt DateTime @updatedAt
+
+  @@map("hero_settings")
+}
+
+model HeroSlide {
+  id         String       @id @default(uuid())
+  position   Int          @default(0)
+  visible    Boolean      @default(false)
+  alt        String       @default("")
+  // Снимките в няколко размера: { width, height, sources: [{ width, url, path }] }
+  desktop    Json?
+  mobile     Json?
+  posDesktop HeroPosition @default(CENTER)
+  posMobile  HeroPosition @default(TOP)
+  shade      HeroShade    @default(NORMAL)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@map("hero_slides")
+}

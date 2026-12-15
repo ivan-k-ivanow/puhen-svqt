@@ -5,7 +5,7 @@ import { getProductBySlug } from '../../services/products';
 import './AdminBar.css';
 
 // Малка лента в долния ляв ъгъл на сайта, видима само за влезлия админ.
-// Води към админа (и към редакцията на отворения продукт).
+// Води към админа (и към редакцията на отворения продукт или на hero на началната страница).
 // В самия админ не се показва – там менюто има „Към сайта“.
 export default function AdminBar() {
     const { user } = useAuth();
@@ -49,6 +49,11 @@ export default function AdminBar() {
             {productId && (
                 <Link to={`/admin/products/edit/${productId}`} className="admin-bar-link">
                     Редактирай<span className="admin-bar-wide"> продукта</span>
+                </Link>
+            )}
+            {pathname === '/' && (
+                <Link to="/admin/hero" className="admin-bar-link">
+                    Редактирай<span className="admin-bar-wide"> началната страница</span>
                 </Link>
             )}
             {/* <Link to="/admin/orders" className="admin-bar-link">Поръчки</Link> */}
